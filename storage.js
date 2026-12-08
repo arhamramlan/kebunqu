@@ -241,7 +241,15 @@ KebunQu.Storage = {
       });
       progress[surahNum] = { ayahs, lastReviewed: Number(rec.lastReviewed) || 0 };
     });
-    return { id: String(id), name: name || "Anak", avatar, order: Number(data.order) || 0, progress };
+    // Hari aktif (untuk "hari beruntun"): hanya format YYYY-MM-DD, simpan 60 hari terakhir.
+    const activeDays = {};
+    const rawDays = data.activeDays && typeof data.activeDays === "object" ? data.activeDays : {};
+    Object.keys(rawDays)
+      .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && rawDays[k] === true)
+      .sort()
+      .slice(-60)
+      .forEach((k) => { activeDays[k] = true; });
+    return { id: String(id), name: name || "Anak", avatar, order: Number(data.order) || 0, progress, activeDays };
   },
 
   _docsToProfiles(snap) {
@@ -251,7 +259,7 @@ KebunQu.Storage = {
   },
 
   _profileToCloud(p) {
-    return { name: p.name, avatar: p.avatar, order: p.order || 0, progress: p.progress || {} };
+    return { name: p.name, avatar: p.avatar, order: p.order || 0, progress: p.progress || {}, activeDays: p.activeDays || {} };
   },
 
   /* ---------- Penyimpanan lokal ---------- */
@@ -332,7 +340,8 @@ KebunQu.Storage = {
       name: cleanName,
       avatar: this.AVATARS.includes(avatar) ? avatar : this.AVATARS[3],
       order: Date.now(),
-      progress: {}
+      progress: {},
+      activeDays: {}
     };
     state.profiles.push(profile);
     state.activeProfileId = profile.id;
@@ -360,8 +369,10 @@ KebunQu.Storage = {
       rec.lastReviewed = Date.now();
       patch.lastReviewed = rec.lastReviewed;
     }
+    const write = { progress: { [surahNumber]: patch } };
+    if (status !== "belum") this._markActiveToday(profile, write);
     this.saveLocal(state);
-    this._cloudWrite(profile.id, { progress: { [surahNumber]: patch } });
+    this._cloudWrite(profile.id, write);
   },
 
   /** "Siram tanaman": tandai murajaah selesai. */
@@ -369,7 +380,17 @@ KebunQu.Storage = {
     if (!profile) return;
     const rec = profile.progress[surahNumber] || (profile.progress[surahNumber] = { ayahs: {}, lastReviewed: 0 });
     rec.lastReviewed = Date.now();
+    const write = { progress: { [surahNumber]: { lastReviewed: rec.lastReviewed } } };
+    this._markActiveToday(profile, write);
     this.saveLocal(state);
-    this._cloudWrite(profile.id, { progress: { [surahNumber]: { lastReviewed: rec.lastReviewed } } });
+    this._cloudWrite(profile.id, write);
+  },
+
+  /** Catat hari ini sebagai hari aktif (setoran lancar/dibantu atau menyiram tanaman). */
+  _markActiveToday(profile, write) {
+    const key = KebunQu.dateKey(new Date());
+    profile.activeDays = profile.activeDays || {};
+    profile.activeDays[key] = true;
+    write.activeDays = { [key]: true };
   }
 };
