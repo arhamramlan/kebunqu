@@ -10,8 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 
-  <!-- Firebase SDK (Compat untuk kemudahan integrasi tanpa build tools) -->
+  <!-- Firebase SDK (Compat, tanpa build tools): App + Auth (anonim) + Firestore -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body class="bg-amber-50 text-slate-800 min-h-screen flex flex-col">
@@ -26,7 +27,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="font-display font-bold text-lg sm:text-xl leading-tight">Kebun Qur'an</h1>
-            <span id="sync-badge" class="text-[10px] font-bold bg-emerald-800 text-emerald-200 px-2 py-0.5 rounded-full">Lokal</span>
+            <span id="sync-badge" class="text-xs font-bold bg-emerald-800 text-emerald-200 px-2 py-0.5 rounded-full">Lokal</span>
           </div>
           <p class="text-xs text-emerald-100">KebunQu • Hafalan Juz Amma</p>
         </div>
@@ -34,10 +35,10 @@
 
       <!-- Profile Switcher -->
       <div class="flex items-center gap-2">
-        <button id="btn-open-profile" class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 rounded-full text-sm font-semibold transition border border-emerald-500">
-          <span id="current-avatar">👧</span>
-          <span id="current-profile-name">Kakak Aisyah</span>
-          <span class="text-xs opacity-80">▼</span>
+        <button id="btn-open-profile" aria-haspopup="dialog" class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 rounded-full text-sm font-semibold transition border border-emerald-500">
+          <span id="current-avatar">👤</span>
+          <span id="current-profile-name">Belum ada profil</span>
+          <span class="text-xs opacity-80" aria-hidden="true">▼</span>
         </button>
       </div>
     </div>
@@ -59,33 +60,33 @@
   </main>
 
   <!-- Bottom Navigation -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-amber-200 shadow-lg z-30">
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-amber-200 shadow-lg z-30" aria-label="Menu utama">
     <div class="max-w-5xl mx-auto grid grid-cols-4 h-16">
       <button data-tab="kebun" class="nav-btn active flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-bold">
-        <span class="text-xl">🌻</span>
+        <span class="text-xl" aria-hidden="true">🌻</span>
         <span class="text-xs">Kebunku</span>
       </button>
       <button data-tab="hafalan" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
-        <span class="text-xl">📖</span>
+        <span class="text-xl" aria-hidden="true">📖</span>
         <span class="text-xs">Hafalan</span>
       </button>
       <button data-tab="game" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
-        <span class="text-xl">🎮</span>
+        <span class="text-xl" aria-hidden="true">🎮</span>
         <span class="text-xs">Permainan</span>
       </button>
       <button data-tab="kisah" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
-        <span class="text-xl">🌙</span>
+        <span class="text-xl" aria-hidden="true">🌙</span>
         <span class="text-xs">Kisah Tidur</span>
       </button>
     </div>
   </nav>
 
   <!-- Modal Multi-Profil & Sinkronisasi Keluarga -->
-  <div id="modal-profile" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+  <div id="modal-profile" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
       <div class="flex justify-between items-center">
-        <h2 class="font-display font-bold text-xl text-emerald-800">Profil & Sinkronisasi</h2>
-        <button id="btn-close-profile" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+        <h2 id="modal-profile-title" class="font-display font-bold text-xl text-emerald-800">Profil & Sinkronisasi</h2>
+        <button id="btn-close-profile" aria-label="Tutup" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
       </div>
 
       <!-- Bagian 1: Pilih Anak -->
@@ -98,13 +99,13 @@
       <form id="form-add-profile" class="pt-3 border-t border-slate-100 space-y-2.5">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tambah Profil Anak Baru</p>
         <div class="flex gap-2">
-          <select id="new-profile-avatar" class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-lg">
+          <select id="new-profile-avatar" aria-label="Pilih avatar" class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-lg">
             <option value="👧">👧</option>
             <option value="👦">👦</option>
             <option value="🧕">🧕</option>
             <option value="🧒">🧒</option>
           </select>
-          <input id="new-profile-name" type="text" placeholder="Nama panggilan..." required class="flex-1 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          <input id="new-profile-name" type="text" maxlength="30" placeholder="Nama panggilan..." aria-label="Nama panggilan anak" required class="flex-1 min-w-0 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
           <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm">Tambah</button>
         </div>
       </form>
@@ -113,29 +114,45 @@
       <div class="pt-4 border-t border-slate-100 space-y-3 bg-sky-50/70 -mx-2 px-4 py-3.5 rounded-2xl border border-sky-100">
         <div class="flex items-center justify-between">
           <p class="text-sm font-bold text-sky-900">☁️ Sinkronisasi Antar Perangkat</p>
-          <span id="cloud-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Belum Terhubung</span>
+          <span id="cloud-status-pill" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Menghubungkan…</span>
         </div>
         <p class="text-xs text-sky-800 leading-relaxed">
-          Masukkan <strong>Kode Keluarga</strong> yang sama di HP Ayah, Bunda, atau Tablet agar progres kebun otomatis tersinkron secara <em>real-time</em>.
+          Gunakan <strong>Kode Keluarga</strong> yang sama di HP Ayah, Bunda, atau Tablet agar progres kebun tersinkron secara <em>real-time</em>.
         </p>
-        <form id="form-family-code" class="flex gap-2">
-          <input id="input-family-code" type="text" placeholder="Contoh: KELUARGA-AISYAH" class="flex-1 bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm font-bold uppercase tracking-wide focus:outline-none focus:border-sky-500" />
-          <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-sm shrink-0">Hubungkan</button>
-        </form>
-        <div id="family-sync-actions" class="hidden flex items-center justify-between text-xs pt-1">
-          <span class="text-emerald-700 font-semibold">✅ Kode aktif: <strong id="active-family-code-label"></strong></span>
-          <button id="btn-disconnect-family" type="button" class="text-rose-600 hover:underline font-bold">Putuskan</button>
+
+        <!-- Belum terhubung -->
+        <div id="family-connect-box" class="space-y-2.5">
+          <button id="btn-create-family" type="button" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-sm">
+            ✨ Buat Kode Keluarga Baru
+          </button>
+          <p class="text-xs text-sky-800">atau masukkan kode dari perangkat lain:</p>
+          <form id="form-family-code" class="flex gap-2">
+            <input id="input-family-code" type="text" minlength="16" maxlength="64" autocomplete="off" aria-label="Kode Keluarga" placeholder="KBQ-XXXX-XXXX-XXXX-XXXX" class="flex-1 min-w-0 bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm font-bold uppercase tracking-wide focus:outline-none focus:border-sky-500" />
+            <button id="btn-join-family" type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-sm shrink-0">Hubungkan</button>
+          </form>
+        </div>
+
+        <!-- Sudah terhubung -->
+        <div id="family-sync-actions" class="hidden space-y-2 text-xs">
+          <p class="text-emerald-700 font-semibold">✅ Kode aktif:</p>
+          <code id="active-family-code-label" class="block bg-white border border-sky-200 rounded-xl px-3 py-2 font-bold tracking-wide break-all select-all"></code>
+          <div class="flex items-center justify-between">
+            <button id="btn-copy-family" type="button" class="text-sky-700 hover:underline font-bold">📋 Salin Kode</button>
+            <button id="btn-disconnect-family" type="button" class="text-rose-600 hover:underline font-bold">Putuskan</button>
+          </div>
+          <p class="text-slate-500">Jaga kerahasiaan kode ini. Siapa pun yang memilikinya dapat melihat dan mengubah progres hafalan.</p>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Modal Kisah Tidur -->
-  <div id="modal-story" class="fixed inset-0 bg-slate-900/80 hidden items-center justify-center p-4 z-50">
+  <div id="modal-story" role="dialog" aria-modal="true" aria-labelledby="modal-story-title" class="fixed inset-0 bg-slate-900/80 hidden items-center justify-center p-4 z-50">
     <div id="modal-story-content" class="bg-slate-800 text-amber-50 border border-slate-700 rounded-3xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl space-y-4"></div>
   </div>
 
-  <!-- Modular Scripts (Order Matters) -->
+  <!-- Skrip modular (urutan penting) -->
+  <script src="util.js"></script>
   <script src="firebase-config.js"></script>
   <script src="data.js"></script>
   <script src="storage.js"></script>
