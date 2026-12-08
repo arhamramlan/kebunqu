@@ -34,3 +34,36 @@ body {
 .water-badge {
   animation: pulseDrop 1.6s ease-in-out infinite;
 }
+
+/* ===== Tema lembut (pastel krem & sage) ===== */
+body { background-color: #FBF6EE; }
+.bg-cream { background-color: #FBF6EE; }
+.bg-mint { background-color: #DCEBDD; }
+.bg-blush { background-color: #F9DDD8; }
+.bg-lavender { background-color: #E5E1F6; }
+.bg-peach { background-color: #FBE9CB; }
+.text-ink { color: #3A3A2E; }
+.chip-yellow { background-color: #FDF0C9; }
+.chip-red { background-color: #FBDAD6; }
+.chip-green { background-color: #DCEBDD; }
+.chip-violet { background-color: #E6E1F6; }
+
+.round-btn {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(60, 58, 46, 0.12);
+}
+
+.tile { transition: transform 0.15s ease; }
+.tile:active { transform: scale(0.96); }
+
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+/* ===== Tambahan tampilan beranda ===== */
+.card-soft { box-shadow: 0 1px 0 rgba(58, 56, 47, 0.04), 0 10px 28px -14px rgba(58, 56, 47, 0.18); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #82B47E; outline-offset: 2px; }
