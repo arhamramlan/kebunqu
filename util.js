@@ -92,3 +92,25 @@ document.addEventListener("keydown", (e) => {
     }
   }
 });
+
+/** Kunci tanggal lokal "YYYY-MM-DD". */
+KebunQu.dateKey = function (date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+KebunQu.greeting = function () {
+  const h = new Date().getHours();
+  if (h >= 4 && h < 11) return "Selamat pagi";
+  if (h >= 11 && h < 15) return "Selamat siang";
+  if (h >= 15 && h < 18) return "Selamat sore";
+  return "Selamat malam";
+};
+
+KebunQu.relativeDays = function (ts) {
+  if (!ts) return "belum pernah";
+  const days = Math.floor((Date.now() - ts) / 86400000);
+  if (days <= 0) return "hari ini";
+  if (days === 1) return "kemarin";
+  return days + " hari lalu";
+};
