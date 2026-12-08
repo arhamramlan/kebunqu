@@ -9,53 +9,51 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const views = {
     kebun: document.getElementById("view-kebun"),
-    hafalan: document.getElementById("view-hafalan"),
     game: document.getElementById("view-game"),
-    kisah: document.getElementById("view-kisah")
+    hafalan: document.getElementById("view-hafalan"),
+    kisah: document.getElementById("view-kisah"),
+    ayah: document.getElementById("view-ayah")
   };
 
   const modalProfile = document.getElementById("modal-profile");
   const profileListEl = document.getElementById("profile-list");
 
-  const BADGE_BASE = "text-xs font-bold px-2 py-0.5 rounded-full ";
   const PILL_BASE = "text-xs font-bold px-2.5 py-0.5 rounded-full ";
 
-  /* ---------- Header & status sinkronisasi ---------- */
+  /* ---------- Status sinkronisasi ---------- */
+
+  /** synced | local | connecting | error | off */
+  function getSyncState() {
+    const s = Storage.status;
+    if (s === "ready") return Storage.getFamilyCode() ? "synced" : "local";
+    return s;
+  }
+
+  const SYNC_INFO = {
+    synced: ["Terhubung", "bg-emerald-100 text-emerald-800", "Tersinkron antar perangkat"],
+    local: ["Siap Disinkron", "bg-amber-100 text-amber-800", "Data hanya di perangkat ini"],
+    connecting: ["Menghubungkan…", "bg-slate-200 text-slate-700", "Sedang menghubungkan ke server…"],
+    error: ["Gagal Terhubung", "bg-rose-100 text-rose-700", "Sinkronisasi gagal, mode lokal aktif"],
+    off: ["Firebase Belum Diisi", "bg-slate-200 text-slate-700", "Mode lokal (Firebase belum diisi)"]
+  };
 
   function updateSyncBadge() {
-    const badge = document.getElementById("sync-badge");
     const pill = document.getElementById("cloud-status-pill");
     const connectBox = document.getElementById("family-connect-box");
     const actionsBox = document.getElementById("family-sync-actions");
     const codeLabel = document.getElementById("active-family-code-label");
 
-    const status = Storage.status;
-    const familyCode = Storage.getFamilyCode();
-    const connected = status === "ready" && Boolean(familyCode);
+    const sync = getSyncState();
+    const info = SYNC_INFO[sync] || SYNC_INFO.off;
+    pill.textContent = info[0];
+    pill.className = PILL_BASE + info[1];
 
-    let cfg;
-    if (connected) {
-      cfg = ["☁️ Tersinkron", "bg-amber-300 text-emerald-950", "Terhubung", "bg-emerald-100 text-emerald-800"];
-    } else if (status === "ready") {
-      cfg = ["Lokal", "bg-emerald-800 text-emerald-200", "Siap Disinkron", "bg-amber-100 text-amber-800"];
-    } else if (status === "connecting") {
-      cfg = ["Menghubungkan…", "bg-emerald-800 text-emerald-200", "Menghubungkan…", "bg-slate-200 text-slate-700"];
-    } else if (status === "error") {
-      cfg = ["Mode Lokal", "bg-emerald-800 text-emerald-200", "Gagal Terhubung", "bg-rose-100 text-rose-700"];
-    } else {
-      cfg = ["Mode Lokal", "bg-emerald-800 text-emerald-200", "Firebase Belum Diisi", "bg-slate-200 text-slate-700"];
-    }
-
-    badge.textContent = cfg[0];
-    badge.className = BADGE_BASE + cfg[1];
-    pill.textContent = cfg[2];
-    pill.className = PILL_BASE + cfg[3];
-
+    const connected = sync === "synced";
     connectBox.classList.toggle("hidden", connected);
     actionsBox.classList.toggle("hidden", !connected);
-    if (connected) codeLabel.textContent = familyCode;
+    if (connected) codeLabel.textContent = Storage.getFamilyCode();
 
-    const canSync = status === "ready";
+    const canSync = Storage.status === "ready";
     ["btn-create-family", "btn-join-family"].forEach((id) => {
       const el = document.getElementById(id);
       el.disabled = !canSync;
@@ -63,41 +61,47 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function updateHeaderProfile() {
-    const profile = Storage.getActiveProfile(state);
-    document.getElementById("current-avatar").textContent = profile ? profile.avatar : "👤";
-    document.getElementById("current-profile-name").textContent = profile ? profile.name : "Belum ada profil";
-    updateSyncBadge();
-  }
-
   /* ---------- Navigasi & render tab ---------- */
 
-  function switchTab(tabName) {
+  function switchTab(tabName, opts) {
+    opts = opts || {};
     KebunQu.API.stopAudio(); // audio tidak boleh terus berbunyi di tab lain
     KebunQu.Hafalan.cancelPending();
     activeTab = tabName;
+
+    if (tabName === "hafalan") {
+      if (!opts.keepSurah) KebunQu.Hafalan.selectedSurahNumber = null;
+      if (opts.mode) KebunQu.Hafalan.listMode = opts.mode;
+      else if (!opts.keepSurah) KebunQu.Hafalan.listMode = "all";
+    }
+    if (tabName === "game") {
+      KebunQu.Games.activeGame = opts.game || null;
+    }
 
     Object.entries(views).forEach(([key, el]) => {
       el.classList.toggle("hidden", key !== tabName);
     });
 
-    document.querySelectorAll(".nav-btn").forEach(btn => {
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
       const isActive = btn.dataset.tab === tabName;
       btn.classList.toggle("text-emerald-600", isActive);
       btn.classList.toggle("font-bold", isActive);
-      btn.classList.toggle("text-slate-500", !isActive);
+      btn.classList.toggle("text-slate-400", !isActive);
       btn.classList.toggle("font-semibold", !isActive);
+      if (isActive) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
     });
 
     renderCurrentTab();
+    window.scrollTo(0, 0);
   }
 
   function renderOnboarding(container) {
-    const options = Storage.AVATARS.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+    const options = Storage.AVATARS.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
     container.innerHTML = `
-      <div class="bg-white border border-emerald-100 rounded-3xl p-6 sm:p-8 text-center shadow-sm space-y-4 max-w-lg mx-auto">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 text-center card-soft space-y-4 max-w-lg mx-auto">
         <div class="text-5xl">🌱</div>
-        <h2 class="font-display font-bold text-2xl text-emerald-900">Selamat Datang di Kebun Qur'an</h2>
+        <h2 class="font-extrabold text-2xl text-ink">Selamat Datang di Kebun Qur'an</h2>
         <p class="text-sm text-slate-600">Mulai dengan membuat profil anak pertama. Setiap anak punya kebun hafalannya sendiri.</p>
         <form id="form-onboarding" class="flex gap-2">
           <select id="onboarding-avatar" aria-label="Pilih avatar" class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-lg">${options}</select>
@@ -120,6 +124,68 @@ document.addEventListener("DOMContentLoaded", () => {
     container.querySelector("#btn-onboarding-sync").addEventListener("click", openProfileModal);
   }
 
+  function renderParentTab(container) {
+    const sync = getSyncState();
+    const info = SYNC_INFO[sync] || SYNC_INFO.off;
+
+    const cards = state.profiles.map((p) => {
+      const s = KebunQu.Garden.getSummary(p);
+      const isActive = p.id === state.activeProfileId;
+      return `
+        <div class="bg-white rounded-3xl p-4 card-soft flex items-center gap-4">
+          <div class="w-14 h-14 rounded-full bg-mint text-3xl flex items-center justify-center shrink-0">${esc(p.avatar)}</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-extrabold text-lg text-ink truncate">${esc(p.name)}
+              ${isActive ? '<span class="ml-1 text-xs font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full align-middle">Aktif</span>' : ''}
+            </p>
+            <p class="text-sm text-slate-500">${esc(s.rank.icon)} ${esc(s.rank.name)} • ${s.bloom} mekar • ${s.lancar} ayat lancar</p>
+            <p class="text-xs text-slate-500">🔥 ${s.streak} hari beruntun${s.thirsty ? ` • 💧 ${s.thirsty} surah perlu diulang` : ''}</p>
+          </div>
+          <button data-id="${esc(p.id)}" class="btn-open-kebun shrink-0 bg-mint hover:bg-emerald-200 text-emerald-800 font-bold text-sm px-4 py-2 rounded-2xl transition">Buka</button>
+        </div>`;
+    }).join("");
+
+    container.innerHTML = `
+      <div>
+        <h2 class="font-extrabold text-3xl text-ink">Ayah & Bunda</h2>
+        <p class="text-sm text-slate-500">Pantau perkembangan si kecil dan atur profil serta sinkronisasi antar perangkat.</p>
+      </div>
+
+      <div class="space-y-3">
+        ${cards || `<p class="bg-white rounded-3xl p-5 text-sm text-slate-500 card-soft">Belum ada profil anak. Tambahkan lewat tombol di bawah.</p>`}
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 card-soft space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-extrabold text-ink">☁️ Sinkronisasi</p>
+          <span class="${PILL_BASE}${info[1]}">${esc(info[0])}</span>
+        </div>
+        <p class="text-sm text-slate-500">${esc(info[2])}.</p>
+        <button id="btn-manage-profiles" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-2xl transition">
+          Kelola Profil & Sinkronisasi
+        </button>
+      </div>
+
+      <div class="bg-peach rounded-3xl p-5 space-y-2">
+        <p class="font-extrabold text-ink">Cara menyetor hafalan</p>
+        <ol class="text-sm text-slate-700 list-decimal pl-5 space-y-1">
+          <li>Buka tab <strong>Belajar</strong>, pilih surah, dan dengarkan audionya bersama anak.</li>
+          <li>Minta anak membaca per ayat, lalu tandai <strong>Lancar</strong>, <strong>Dibantu</strong>, atau <strong>Belum</strong>.</li>
+          <li>Setelah mengulang hafalan, tekan <strong>Selesai Murajaah</strong> agar tanaman kembali segar.</li>
+        </ol>
+      </div>
+    `;
+
+    container.querySelectorAll(".btn-open-kebun").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeProfileId = btn.dataset.id;
+        Storage.saveLocal(state);
+        switchTab("kebun");
+      });
+    });
+    container.querySelector("#btn-manage-profiles").addEventListener("click", openProfileModal);
+  }
+
   function renderCurrentTab() {
     const needsProfile = activeTab === "kebun" || activeTab === "hafalan";
     if (needsProfile && !Storage.getActiveProfile(state)) {
@@ -128,14 +194,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (activeTab === "kebun") {
-      KebunQu.Garden.render(
-        views.kebun,
-        state,
-        (surahNum) => {
+      KebunQu.Garden.render(views.kebun, state, {
+        syncState: getSyncState(),
+        go: switchTab,
+        openSurah: (surahNum) => {
           KebunQu.Hafalan.selectedSurahNumber = surahNum;
-          switchTab("hafalan");
+          switchTab("hafalan", { keepSurah: true });
         },
-        DEBUG
+        openStory: (story) => KebunQu.Stories.openModal(story),
+        openProfile: openProfileModal,
+        simulateDays: DEBUG
           ? () => {
               // Hanya memajukan jam tampilan; tidak mengubah/menyimpan data apa pun.
               KebunQu.debugOffsetMs += 4 * 24 * 60 * 60 * 1000;
@@ -143,19 +211,21 @@ document.addEventListener("DOMContentLoaded", () => {
               KebunQu.toast("Mode debug: waktu dimajukan 4 hari (hanya tampilan, data tidak diubah).", "info");
             }
           : null
-      );
+      });
     } else if (activeTab === "hafalan") {
       KebunQu.Hafalan.render(views.hafalan, state);
     } else if (activeTab === "game") {
       KebunQu.Games.render(views.game);
     } else if (activeTab === "kisah") {
       KebunQu.Stories.render(views.kisah);
+    } else if (activeTab === "ayah") {
+      renderParentTab(views.ayah);
     }
   }
 
-  /** Render ulang akibat perubahan dari perangkat lain, tanpa menghilangkan posisi scroll/fokus. */
-  function refreshFromRemote() {
-    if (activeTab !== "kebun" && activeTab !== "hafalan") return; // game & kisah tidak bergantung progres
+  /** Render ulang akibat perubahan data/status, tanpa menghilangkan posisi scroll/fokus. */
+  function refreshKeepScroll() {
+    if (activeTab !== "kebun" && activeTab !== "hafalan" && activeTab !== "ayah") return; // game & cerita tidak bergantung progres
     const y = window.scrollY;
     if (activeTab === "hafalan" && Storage.getActiveProfile(state)) {
       KebunQu.Hafalan.refresh(views.hafalan, state);
@@ -170,7 +240,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function createProfile(name, avatar) {
     const profile = Storage.addProfile(state, { name, avatar });
     if (!profile) return false;
-    updateHeaderProfile();
+    updateSyncBadge();
     renderCurrentTab();
     KebunQu.toast(`Profil ${profile.name} dibuat. Selamat menanam! 🌱`, "success");
     return true;
@@ -178,7 +248,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderProfileModal() {
     profileListEl.innerHTML = state.profiles.length
-      ? state.profiles.map(p => {
+      ? state.profiles.map((p) => {
           const isCurrent = p.id === state.activeProfileId;
           return `
             <div class="flex items-center gap-2">
@@ -195,24 +265,22 @@ document.addEventListener("DOMContentLoaded", () => {
         }).join("")
       : `<p class="text-sm text-slate-500">Belum ada profil. Tambahkan di bawah.</p>`;
 
-    profileListEl.querySelectorAll(".select-profile-btn").forEach(btn => {
+    profileListEl.querySelectorAll(".select-profile-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.activeProfileId = btn.dataset.id;
         Storage.saveLocal(state);
-        updateHeaderProfile();
         KebunQu.Modal.close(modalProfile);
         renderCurrentTab();
       });
     });
 
-    profileListEl.querySelectorAll(".delete-profile-btn").forEach(btn => {
+    profileListEl.querySelectorAll(".delete-profile-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const target = state.profiles.find(p => p.id === btn.dataset.id);
+        const target = state.profiles.find((p) => p.id === btn.dataset.id);
         if (!target) return;
         const shared = Storage.getFamilyCode() ? " dari semua perangkat yang terhubung" : "";
         if (!confirm(`Hapus profil "${target.name}" beserta seluruh hafalannya${shared}? Tindakan ini tidak bisa dibatalkan.`)) return;
         Storage.deleteProfile(state, target.id);
-        updateHeaderProfile();
         renderProfileModal();
         renderCurrentTab();
       });
@@ -226,7 +294,6 @@ document.addEventListener("DOMContentLoaded", () => {
     KebunQu.Modal.open(modalProfile);
   }
 
-  document.getElementById("btn-open-profile").addEventListener("click", openProfileModal);
   document.getElementById("btn-close-profile").addEventListener("click", () => KebunQu.Modal.close(modalProfile));
 
   document.getElementById("form-add-profile").addEventListener("submit", (e) => {
@@ -242,7 +309,6 @@ document.addEventListener("DOMContentLoaded", () => {
   /* ---------- Kode Keluarga (sinkronisasi cloud) ---------- */
 
   function refreshAfterSyncChange() {
-    updateHeaderProfile();
     renderProfileModal();
     renderCurrentTab();
   }
@@ -311,16 +377,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* ---------- Navigasi bawah ---------- */
 
-  document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if (btn.dataset.tab === "hafalan") {
-        KebunQu.Hafalan.selectedSurahNumber = null;
-      }
-      if (btn.dataset.tab === "game") {
-        KebunQu.Games.activeGame = null;
-      }
-      switchTab(btn.dataset.tab);
-    });
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
   /* ---------- Mulai ---------- */
@@ -328,20 +386,21 @@ document.addEventListener("DOMContentLoaded", () => {
   Storage.init(
     (profiles, remoteChanged) => {
       state.profiles = profiles;
-      if (!profiles.some(p => p.id === state.activeProfileId)) {
+      if (!profiles.some((p) => p.id === state.activeProfileId)) {
         state.activeProfileId = profiles[0] ? profiles[0].id : null;
       }
       Storage.saveLocal(state);
-      updateHeaderProfile();
+      updateSyncBadge();
       if (!modalProfile.classList.contains("hidden")) renderProfileModal();
-      if (remoteChanged) refreshFromRemote();
+      if (remoteChanged) refreshKeepScroll();
     },
     () => {
-      updateHeaderProfile();
+      updateSyncBadge();
       if (!modalProfile.classList.contains("hidden")) renderProfileModal();
+      refreshKeepScroll(); // titik status di beranda / kartu sinkronisasi ikut diperbarui
     }
   );
 
-  updateHeaderProfile();
+  updateSyncBadge();
   switchTab("kebun");
 });
