@@ -1,9 +1,10 @@
 window.KebunQu = window.KebunQu || {};
 
 /**
- * KONFIGURASI FIREBASE FIRESTORE (GRATIS)
- * Ganti nilai di bawah ini dengan konfigurasi dari Firebase Console Anda
- * (Project Settings -> General -> Your apps -> Web app).
+ * KONFIGURASI FIREBASE (GRATIS)
+ * Nilai ini boleh publik. Keamanan data diatur oleh Firestore Security Rules
+ * (lihat firestore.rules) dan Anonymous Auth, bukan oleh kerahasiaan apiKey.
+ * Disarankan juga membatasi apiKey ke domain situs Anda di Google Cloud Console.
  */
 KebunQu.FIREBASE_CONFIG = {
   apiKey: "AIzaSyDVZEGk2fMRzbALOXMNjIJe4-N23S5ul-4",
@@ -18,8 +19,8 @@ KebunQu.initFirebase = function () {
   const cfg = KebunQu.FIREBASE_CONFIG;
   const isConfigured = cfg && cfg.apiKey && !cfg.apiKey.startsWith("GANTI_");
 
-  if (!isConfigured || typeof firebase === "undefined") {
-    console.info("KebunQu berjalan dalam mode lokal (Firebase belum dikonfigurasi).");
+  if (!isConfigured || typeof firebase === "undefined" || typeof firebase.auth !== "function") {
+    console.info("KebunQu berjalan dalam mode lokal (Firebase belum dikonfigurasi atau SDK gagal dimuat).");
     return null;
   }
 
