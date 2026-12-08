@@ -9,6 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+
+  <!-- Firebase SDK (Compat untuk kemudahan integrasi tanpa build tools) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body class="bg-amber-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -20,7 +24,10 @@
           🌱
         </div>
         <div>
-          <h1 class="font-display font-bold text-lg sm:text-xl leading-tight">Kebun Qur'an</h1>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-bold text-lg sm:text-xl leading-tight">Kebun Qur'an</h1>
+            <span id="sync-badge" class="text-[10px] font-bold bg-emerald-800 text-emerald-200 px-2 py-0.5 rounded-full">Lokal</span>
+          </div>
           <p class="text-xs text-emerald-100">KebunQu • Hafalan Juz Amma</p>
         </div>
       </div>
@@ -73,16 +80,23 @@
     </div>
   </nav>
 
-  <!-- Modal Multi-Profil -->
+  <!-- Modal Multi-Profil & Sinkronisasi Keluarga -->
   <div id="modal-profile" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
       <div class="flex justify-between items-center">
-        <h2 class="font-display font-bold text-xl text-emerald-800">Pilih Kebun Si Kecil</h2>
+        <h2 class="font-display font-bold text-xl text-emerald-800">Profil & Sinkronisasi</h2>
         <button id="btn-close-profile" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
       </div>
-      <div id="profile-list" class="space-y-2.5"></div>
-      <form id="form-add-profile" class="pt-3 border-t border-slate-100 space-y-3">
-        <p class="text-sm font-bold text-slate-700">Tambah Profil Anak Baru</p>
+
+      <!-- Bagian 1: Pilih Anak -->
+      <div class="space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Pilih Kebun Si Kecil</p>
+        <div id="profile-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Bagian 2: Tambah Anak -->
+      <form id="form-add-profile" class="pt-3 border-t border-slate-100 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tambah Profil Anak Baru</p>
         <div class="flex gap-2">
           <select id="new-profile-avatar" class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-lg">
             <option value="👧">👧</option>
@@ -94,6 +108,25 @@
           <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm">Tambah</button>
         </div>
       </form>
+
+      <!-- Bagian 3: Kode Keluarga (Cloud Sync) -->
+      <div class="pt-4 border-t border-slate-100 space-y-3 bg-sky-50/70 -mx-2 px-4 py-3.5 rounded-2xl border border-sky-100">
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-bold text-sky-900">☁️ Sinkronisasi Antar Perangkat</p>
+          <span id="cloud-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Belum Terhubung</span>
+        </div>
+        <p class="text-xs text-sky-800 leading-relaxed">
+          Masukkan <strong>Kode Keluarga</strong> yang sama di HP Ayah, Bunda, atau Tablet agar progres kebun otomatis tersinkron secara <em>real-time</em>.
+        </p>
+        <form id="form-family-code" class="flex gap-2">
+          <input id="input-family-code" type="text" placeholder="Contoh: KELUARGA-AISYAH" class="flex-1 bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm font-bold uppercase tracking-wide focus:outline-none focus:border-sky-500" />
+          <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-sm shrink-0">Hubungkan</button>
+        </form>
+        <div id="family-sync-actions" class="hidden flex items-center justify-between text-xs pt-1">
+          <span class="text-emerald-700 font-semibold">✅ Kode aktif: <strong id="active-family-code-label"></strong></span>
+          <button id="btn-disconnect-family" type="button" class="text-rose-600 hover:underline font-bold">Putuskan</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -103,6 +136,7 @@
   </div>
 
   <!-- Modular Scripts (Order Matters) -->
+  <script src="firebase-config.js"></script>
   <script src="data.js"></script>
   <script src="storage.js"></script>
   <script src="api.js"></script>
