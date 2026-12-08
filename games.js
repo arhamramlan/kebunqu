@@ -73,6 +73,8 @@ KebunQu.Games = {
   },
 
   async renderActiveGame(container) {
+    // Abaikan timer lama jika pemain sudah keluar dari permainan / pindah tab
+    if (!this.activeGame || container.classList.contains("hidden")) return;
     KebunQu.API.stopAudio();
     const pool = this.getPool();
     const targetSurah = pool[Math.floor(Math.random() * pool.length)];
