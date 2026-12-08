@@ -2,9 +2,23 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Kebun Qur'an (KebunQu) - Sahabat Hafalan Juz Amma</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Palet lembut: hijau sage, butter, dan abu hangat menggantikan emerald/amber/slate bawaan Tailwind
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            emerald: { 50: "#F3F8F1", 100: "#E0EDDD", 200: "#C6DEC1", 300: "#A5CBA0", 400: "#82B47E", 500: "#66A063", 600: "#4E8A4C", 700: "#3F7240", 800: "#335A34", 900: "#284528", 950: "#182918" },
+            amber: { 50: "#FFF9EE", 100: "#FCEFD3", 200: "#F8DFAE", 300: "#F2CB82", 400: "#EBB45A", 500: "#E09F3E", 600: "#C4812A", 700: "#9E641F", 800: "#7A4C1A", 900: "#5A3715", 950: "#33200B" },
+            slate: { 50: "#F9F7F2", 100: "#F1EDE4", 200: "#E4DFD2", 300: "#CEC8B8", 400: "#A8A290", 500: "#85806F", 600: "#666253", 700: "#4D4A3F", 800: "#3A382F", 900: "#2A2921", 950: "#1B1A15" }
+          }
+        }
+      }
+    };
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -15,68 +29,39 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
-<body class="bg-amber-50 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-cream text-ink min-h-screen flex flex-col">
 
-  <!-- Header -->
-  <header class="bg-emerald-600 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 bg-amber-300 text-emerald-900 rounded-2xl flex items-center justify-center font-bold text-xl shadow-inner">
-          🌱
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-display font-bold text-lg sm:text-xl leading-tight">Kebun Qur'an</h1>
-            <span id="sync-badge" class="text-xs font-bold bg-emerald-800 text-emerald-200 px-2 py-0.5 rounded-full">Lokal</span>
-          </div>
-          <p class="text-xs text-emerald-100">KebunQu • Hafalan Juz Amma</p>
-        </div>
-      </div>
-
-      <!-- Profile Switcher -->
-      <div class="flex items-center gap-2">
-        <button id="btn-open-profile" aria-haspopup="dialog" class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 rounded-full text-sm font-semibold transition border border-emerald-500">
-          <span id="current-avatar">👤</span>
-          <span id="current-profile-name">Belum ada profil</span>
-          <span class="text-xs opacity-80" aria-hidden="true">▼</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 pb-24">
-    <!-- Tab 1: Kebunku -->
-    <section id="view-kebun" class="tab-view space-y-5"></section>
-
-    <!-- Tab 2: Hafalan -->
-    <section id="view-hafalan" class="tab-view hidden space-y-5"></section>
-
-    <!-- Tab 3: Permainan -->
+  <!-- Konten (tanpa header: sapaan & tombol profil ada di beranda Kebun) -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-8 pb-28">
+    <section id="view-kebun" class="tab-view space-y-6"></section>
     <section id="view-game" class="tab-view hidden space-y-5"></section>
-
-    <!-- Tab 4: Kisah Tidur -->
+    <section id="view-hafalan" class="tab-view hidden space-y-5"></section>
     <section id="view-kisah" class="tab-view hidden space-y-5"></section>
+    <section id="view-ayah" class="tab-view hidden space-y-5"></section>
   </main>
 
-  <!-- Bottom Navigation -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-amber-200 shadow-lg z-30" aria-label="Menu utama">
-    <div class="max-w-5xl mx-auto grid grid-cols-4 h-16">
-      <button data-tab="kebun" class="nav-btn active flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-bold">
-        <span class="text-xl" aria-hidden="true">🌻</span>
-        <span class="text-xs">Kebunku</span>
+  <!-- Menu bawah: Kebun, Bermain, Belajar, Cerita, Ayah Bunda -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30 safe-bottom" aria-label="Menu utama">
+    <div class="max-w-3xl mx-auto grid grid-cols-5 h-16">
+      <button data-tab="kebun" aria-current="page" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-600 font-bold">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>
+        <span class="text-xs">Kebun</span>
       </button>
-      <button data-tab="hafalan" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
-        <span class="text-xl" aria-hidden="true">📖</span>
-        <span class="text-xs">Hafalan</span>
+      <button data-tab="game" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.500 12.500h5"/><circle cx="15.500" cy="11.500" r="1"/><circle cx="18" cy="14" r="1"/></svg>
+        <span class="text-xs">Bermain</span>
       </button>
-      <button data-tab="game" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
-        <span class="text-xl" aria-hidden="true">🎮</span>
-        <span class="text-xs">Permainan</span>
+      <button data-tab="hafalan" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>
+        <span class="text-xs">Belajar</span>
       </button>
-      <button data-tab="kisah" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
-        <span class="text-xl" aria-hidden="true">🌙</span>
-        <span class="text-xs">Kisah Tidur</span>
+      <button data-tab="kisah" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.500C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.500-6-1.500-9 .5-3-2-6-2-9-.5z"/><path d="M12 6v13.500"/></svg>
+        <span class="text-xs">Cerita</span>
+      </button>
+      <button data-tab="ayah" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>
+        <span class="text-xs">Ayah Bunda</span>
       </button>
     </div>
   </nav>
@@ -85,17 +70,17 @@
   <div id="modal-profile" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
       <div class="flex justify-between items-center">
-        <h2 id="modal-profile-title" class="font-display font-bold text-xl text-emerald-800">Profil & Sinkronisasi</h2>
+        <h2 id="modal-profile-title" class="font-extrabold text-xl text-emerald-800">Profil & Sinkronisasi</h2>
         <button id="btn-close-profile" aria-label="Tutup" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
       </div>
 
-      <!-- Bagian 1: Pilih Anak -->
+      <!-- Pilih Anak -->
       <div class="space-y-2.5">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Pilih Kebun Si Kecil</p>
         <div id="profile-list" class="space-y-2"></div>
       </div>
 
-      <!-- Bagian 2: Tambah Anak -->
+      <!-- Tambah Anak -->
       <form id="form-add-profile" class="pt-3 border-t border-slate-100 space-y-2.5">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tambah Profil Anak Baru</p>
         <div class="flex gap-2">
@@ -110,7 +95,7 @@
         </div>
       </form>
 
-      <!-- Bagian 3: Kode Keluarga (Cloud Sync) -->
+      <!-- Kode Keluarga (Cloud Sync) -->
       <div class="pt-4 border-t border-slate-100 space-y-3 bg-sky-50/70 -mx-2 px-4 py-3.5 rounded-2xl border border-sky-100">
         <div class="flex items-center justify-between">
           <p class="text-sm font-bold text-sky-900">☁️ Sinkronisasi Antar Perangkat</p>
