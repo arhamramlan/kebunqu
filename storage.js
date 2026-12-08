@@ -1,161 +1,215 @@
 window.KebunQu = window.KebunQu || {};
 
+/**
+ * Model data cloud:
+ *   kebunqu_families/{kode}                  -> { createdAt }
+ *   kebunqu_families/{kode}/profiles/{id}    -> { name, avatar, order, progress }
+ * Setiap setoran ditulis sebagai patch (merge) pada satu profil saja, sehingga dua
+ * perangkat yang menyetor bersamaan tidak saling menimpa seluruh data.
+ */
 KebunQu.Storage = {
   KEY: "kebunqu_app",
   FAMILY_KEY: "kebunqu_family",
-  db: null,
-  unsubscribeCloud: null,
-  isSyncingFromCloud: false,
-  onRemoteUpdateCallback: null,
+  AVATARS: ["👧", "👦", "🧕", "🧒"],
+  STATUSES: ["lancar", "dibantu", "belum"],
+  MAX_NAME_LENGTH: 30,
+  MIN_CODE_LENGTH: 16,
+  MAX_CODE_LENGTH: 64,
 
-  init(onRemoteUpdate) {
-    this.onRemoteUpdateCallback = onRemoteUpdate;
+  db: null,
+  status: "off", // off | connecting | ready | error
+  authPromise: null,
+  unsubscribeCloud: null,
+  onRemoteUpdate: null,
+  onStatusChange: null,
+
+  /* ---------- Inisialisasi ---------- */
+
+  init(onRemoteUpdate, onStatusChange) {
+    this.onRemoteUpdate = onRemoteUpdate;
+    this.onStatusChange = onStatusChange;
     this.db = KebunQu.initFirebase();
-    const savedCode = this.getFamilyCode();
-    if (this.db && savedCode) {
-      this.subscribeToFamily(savedCode);
+    if (!this.db) {
+      this.status = "off";
+      return;
     }
+    this.status = "connecting";
+    this.authPromise = firebase.auth().signInAnonymously()
+      .then(() => {
+        this._setStatus("ready");
+        const code = this.getFamilyCode();
+        if (!code) return;
+        if (!this.isValidCode(code)) {
+          this.disconnectFamily();
+          KebunQu.toast("Kode Keluarga lama tidak lagi didukung. Buat Kode Keluarga baru di menu Profil.", "error");
+          this._setStatus("ready");
+          return;
+        }
+        this.subscribeToFamily(code);
+      })
+      .catch((err) => {
+        console.error("Gagal login anonim Firebase:", err);
+        this._setStatus("error");
+      });
+  },
+
+  _setStatus(status) {
+    this.status = status;
+    if (this.onStatusChange) this.onStatusChange(status);
+  },
+
+  async _ensureReady() {
+    if (!this.db) throw new Error("Sinkronisasi belum dikonfigurasi.");
+    await this.authPromise;
+    if (this.status !== "ready") {
+      throw new Error("Sinkronisasi belum siap. Periksa koneksi internet lalu muat ulang halaman.");
+    }
+  },
+
+  _friendlyError(err) {
+    const code = err && err.code;
+    if (code === "permission-denied") {
+      return "Akses ditolak server. Pastikan Security Rules sudah dipasang dan Anonymous Auth aktif.";
+    }
+    if (code === "unavailable" || code === "deadline-exceeded") {
+      return "Tidak bisa terhubung ke server. Periksa koneksi internet.";
+    }
+    return (err && err.message) || "Terjadi kesalahan tak terduga.";
   },
 
   isCloudReady() {
-    return Boolean(this.db);
+    return this.status === "ready";
   },
+
+  /* ---------- Kode keluarga ---------- */
 
   getFamilyCode() {
-    return localStorage.getItem(this.FAMILY_KEY) || "";
-  },
-
-  getDefaultState() {
-    const now = Date.now();
-    const fourDaysAgo = now - (4 * 24 * 60 * 60 * 1000);
-    return {
-      activeProfileId: "p1",
-      updatedAt: now,
-      profiles: [
-        {
-          id: "p1",
-          name: "Kakak Aisyah",
-          avatar: "👧",
-          progress: {
-            112: { ayahs: { 1: "lancar", 2: "lancar", 3: "lancar", 4: "lancar" }, lastReviewed: now },
-            113: { ayahs: { 1: "lancar", 2: "lancar", 3: "lancar", 4: "lancar", 5: "lancar" }, lastReviewed: fourDaysAgo },
-            114: { ayahs: { 1: "lancar", 2: "lancar", 3: "dibantu", 4: "belum", 5: "belum", 6: "belum" }, lastReviewed: now }
-          }
-        },
-        {
-          id: "p2",
-          name: "Adik Umar",
-          avatar: "👦",
-          progress: {
-            108: { ayahs: { 1: "lancar", 2: "lancar", 3: "lancar" }, lastReviewed: now }
-          }
-        }
-      ]
-    };
-  },
-
-  load() {
     try {
-      const raw = localStorage.getItem(this.KEY);
-      if (!raw) {
-        const def = this.getDefaultState();
-        this.saveLocal(def);
-        return def;
-      }
-      return JSON.parse(raw);
+      return localStorage.getItem(this.FAMILY_KEY) || "";
     } catch (e) {
-      return this.getDefaultState();
+      return "";
     }
   },
 
-  saveLocal(state) {
+  _setFamilyCode(code) {
     try {
-      localStorage.setItem(this.KEY, JSON.stringify(state));
+      localStorage.setItem(this.FAMILY_KEY, code);
     } catch (e) {
-      console.warn("Gagal menyimpan ke localStorage:", e);
+      console.warn("Gagal menyimpan kode keluarga:", e);
     }
   },
 
-  async save(state) {
-    state.updatedAt = Date.now();
-    this.saveLocal(state);
-
-    const familyCode = this.getFamilyCode();
-    if (this.db && familyCode && !this.isSyncingFromCloud) {
-      try {
-        await this.db.collection("kebunqu_families").doc(familyCode).set({
-          profiles: state.profiles,
-          updatedAt: state.updatedAt
-        }, { merge: true });
-      } catch (err) {
-        console.error("Gagal mengirim data ke cloud:", err);
-      }
-    }
+  /** Kode acak 16 karakter (~80 bit), mis. KBQ-7H2K-9XMA-4TQW-PD6E. */
+  generateCode() {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 karakter, tanpa I/O/0/1
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    const chars = Array.from(bytes, (b) => alphabet[b % 32]); // 256 habis dibagi 32 -> tanpa bias
+    return "KBQ-" + [0, 4, 8, 12].map((i) => chars.slice(i, i + 4).join("")).join("-");
   },
 
-  async connectFamilyCode(rawCode, currentState) {
-    const code = rawCode.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, "");
-    if (!code) throw new Error("Kode keluarga tidak valid.");
-    if (!this.db) {
-      throw new Error("Konfigurasi Firebase belum diisi di file js/firebase-config.js.");
-    }
+  normalizeCode(raw) {
+    return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  },
 
-    const docRef = this.db.collection("kebunqu_families").doc(code);
-    const snapshot = await docRef.get();
+  isValidCode(code) {
+    return code.length >= this.MIN_CODE_LENGTH && code.length <= this.MAX_CODE_LENGTH && /^[A-Z0-9-]+$/.test(code);
+  },
 
-    if (snapshot.exists && snapshot.data().profiles) {
-      // Ambil data keluarga yang sudah ada di cloud
-      const cloudData = snapshot.data();
-      currentState.profiles = cloudData.profiles;
-      currentState.activeProfileId = cloudData.profiles[0]?.id || "p1";
-      this.saveLocal(currentState);
-    } else {
-      // Buat ruang keluarga baru di cloud menggunakan data perangkat saat ini
-      await docRef.set({
-        profiles: currentState.profiles,
-        updatedAt: Date.now()
+  _familyRef(code) {
+    return this.db.collection("kebunqu_families").doc(code);
+  },
+
+  _profileRef(code, profileId) {
+    return this._familyRef(code).collection("profiles").doc(profileId);
+  },
+
+  async createFamily(state) {
+    try {
+      await this._ensureReady();
+      const code = this.generateCode();
+      const famRef = this._familyRef(code);
+      const batch = this.db.batch();
+      batch.set(famRef, { createdAt: Date.now() });
+      state.profiles.forEach((p) => {
+        batch.set(famRef.collection("profiles").doc(p.id), this._profileToCloud(p));
       });
+      await batch.commit();
+      this._setFamilyCode(code);
+      this.subscribeToFamily(code);
+      return code;
+    } catch (err) {
+      throw new Error(this._friendlyError(err));
     }
+  },
 
-    localStorage.setItem(this.FAMILY_KEY, code);
-    this.subscribeToFamily(code);
-    return currentState;
+  /**
+   * Hubungkan ke kode yang sudah ada. confirmReplace(jumlahProfilCloud) dipanggil bila
+   * perangkat ini sudah punya profil dan akan diganti data cloud; kembalikan false untuk batal.
+   * Hasil: state (diubah di tempat) atau null bila dibatalkan.
+   */
+  async joinFamily(rawCode, state, confirmReplace) {
+    const code = this.normalizeCode(rawCode);
+    if (!this.isValidCode(code)) {
+      throw new Error("Kode Keluarga tidak valid. Kode dibuat otomatis oleh aplikasi dan berisi minimal 16 karakter.");
+    }
+    try {
+      await this._ensureReady();
+      const famRef = this._familyRef(code);
+      const famSnap = await famRef.get();
+      if (!famSnap.exists) {
+        throw new Error("Kode Keluarga tidak ditemukan. Periksa kembali kodenya ya.");
+      }
+      const snap = await famRef.collection("profiles").get();
+      const cloudProfiles = this._docsToProfiles(snap);
+
+      if (cloudProfiles.length === 0) {
+        // Ruang keluarga masih kosong: unggah profil perangkat ini.
+        if (state.profiles.length) {
+          const batch = this.db.batch();
+          state.profiles.forEach((p) => {
+            batch.set(famRef.collection("profiles").doc(p.id), this._profileToCloud(p));
+          });
+          await batch.commit();
+        }
+      } else {
+        if (state.profiles.length && confirmReplace && !(await confirmReplace(cloudProfiles.length))) {
+          return null;
+        }
+        state.profiles = cloudProfiles;
+        if (!cloudProfiles.some((p) => p.id === state.activeProfileId)) {
+          state.activeProfileId = cloudProfiles[0].id;
+        }
+      }
+
+      this.saveLocal(state);
+      this._setFamilyCode(code);
+      this.subscribeToFamily(code);
+      return state;
+    } catch (err) {
+      throw new Error(this._friendlyError(err));
+    }
   },
 
   subscribeToFamily(code) {
     if (this.unsubscribeCloud) {
       this.unsubscribeCloud();
+      this.unsubscribeCloud = null;
     }
     if (!this.db || !code) return;
 
-    this.unsubscribeCloud = this.db
-      .collection("kebunqu_families")
-      .doc(code)
-      .onSnapshot((doc) => {
-        if (!doc.exists) return;
-        const data = doc.data();
-        if (!data || !data.profiles) return;
-
-        const localState = this.load();
-        if (data.updatedAt && data.updatedAt <= (localState.updatedAt || 0)) {
-          return;
-        }
-
-        this.isSyncingFromCloud = true;
-        localState.profiles = data.profiles;
-        if (!localState.profiles.some(p => p.id === localState.activeProfileId)) {
-          localState.activeProfileId = localState.profiles[0]?.id || "p1";
-        }
-        localState.updatedAt = data.updatedAt || Date.now();
-        this.saveLocal(localState);
-
-        if (this.onRemoteUpdateCallback) {
-          this.onRemoteUpdateCallback(localState);
-        }
-        this.isSyncingFromCloud = false;
-      }, (err) => {
+    this.unsubscribeCloud = this._familyRef(code).collection("profiles").onSnapshot(
+      (snap) => {
+        if (snap.metadata.fromCache && snap.empty) return;
+        // Perubahan dari perangkat ini (hasPendingWrites) tidak perlu merender ulang layar.
+        const remoteChanged = snap.docChanges().some((c) => !c.doc.metadata.hasPendingWrites);
+        if (this.onRemoteUpdate) this.onRemoteUpdate(this._docsToProfiles(snap), remoteChanged);
+      },
+      (err) => {
         console.error("Listener cloud terputus:", err);
-      });
+        KebunQu.toast(this._friendlyError(err), "error");
+      }
+    );
   },
 
   disconnectFamily() {
@@ -163,10 +217,159 @@ KebunQu.Storage = {
       this.unsubscribeCloud();
       this.unsubscribeCloud = null;
     }
-    localStorage.removeItem(this.FAMILY_KEY);
+    try {
+      localStorage.removeItem(this.FAMILY_KEY);
+    } catch (e) { /* abaikan */ }
+  },
+
+  /* ---------- Sanitasi data (lokal maupun dari cloud) ---------- */
+
+  sanitizeProfile(id, data) {
+    data = data || {};
+    const name = typeof data.name === "string" ? data.name.trim().slice(0, this.MAX_NAME_LENGTH) : "";
+    const avatar = this.AVATARS.includes(data.avatar) ? data.avatar : this.AVATARS[3];
+    const progress = {};
+    const src = data.progress && typeof data.progress === "object" ? data.progress : {};
+    Object.keys(src).forEach((key) => {
+      const surahNum = Number(key);
+      const rec = src[key];
+      if (!Number.isInteger(surahNum) || surahNum < 78 || surahNum > 114 || !rec || typeof rec !== "object") return;
+      const ayahs = {};
+      const rawAyahs = rec.ayahs && typeof rec.ayahs === "object" ? rec.ayahs : {};
+      Object.keys(rawAyahs).forEach((a) => {
+        if (Number.isInteger(Number(a)) && this.STATUSES.includes(rawAyahs[a])) ayahs[a] = rawAyahs[a];
+      });
+      progress[surahNum] = { ayahs, lastReviewed: Number(rec.lastReviewed) || 0 };
+    });
+    return { id: String(id), name: name || "Anak", avatar, order: Number(data.order) || 0, progress };
+  },
+
+  _docsToProfiles(snap) {
+    return snap.docs
+      .map((d) => this.sanitizeProfile(d.id, d.data()))
+      .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  },
+
+  _profileToCloud(p) {
+    return { name: p.name, avatar: p.avatar, order: p.order || 0, progress: p.progress || {} };
+  },
+
+  /* ---------- Penyimpanan lokal ---------- */
+
+  getDefaultState() {
+    return { activeProfileId: null, profiles: [] };
+  },
+
+  load() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      if (!raw) return this.getDefaultState();
+      const parsed = JSON.parse(raw);
+      const profiles = Array.isArray(parsed.profiles)
+        ? parsed.profiles.map((p, i) => {
+            const clean = this.sanitizeProfile((p && p.id) || "p" + i, p);
+            if (!clean.order) clean.order = i;
+            return clean;
+          })
+        : [];
+      const activeProfileId = profiles.some((p) => p.id === parsed.activeProfileId)
+        ? parsed.activeProfileId
+        : (profiles[0] ? profiles[0].id : null);
+      return { activeProfileId, profiles };
+    } catch (e) {
+      return this.getDefaultState();
+    }
+  },
+
+  saveLocal(state) {
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify({
+        activeProfileId: state.activeProfileId,
+        profiles: state.profiles
+      }));
+    } catch (e) {
+      console.warn("Gagal menyimpan ke localStorage:", e);
+    }
   },
 
   getActiveProfile(state) {
-    return state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0];
+    return state.profiles.find((p) => p.id === state.activeProfileId) || state.profiles[0] || null;
+  },
+
+  /* ---------- Operasi data (lokal + cloud) ---------- */
+
+  async _cloudWrite(profileId, data) {
+    const code = this.getFamilyCode();
+    if (!this.db || !code) return;
+    await this.authPromise;
+    if (this.status !== "ready") return;
+    try {
+      await this._profileRef(code, profileId).set(data, { merge: true });
+    } catch (err) {
+      console.error("Gagal mengirim data ke cloud:", err);
+      KebunQu.toast("Gagal menyimpan ke cloud. Progres tetap tersimpan di perangkat ini.", "error");
+    }
+  },
+
+  async _cloudDelete(profileId) {
+    const code = this.getFamilyCode();
+    if (!this.db || !code) return;
+    await this.authPromise;
+    if (this.status !== "ready") return;
+    try {
+      await this._profileRef(code, profileId).delete();
+    } catch (err) {
+      console.error("Gagal menghapus profil di cloud:", err);
+      KebunQu.toast("Profil terhapus di perangkat ini, tetapi gagal dihapus di cloud.", "error");
+    }
+  },
+
+  addProfile(state, { name, avatar }) {
+    const cleanName = String(name || "").trim().slice(0, this.MAX_NAME_LENGTH);
+    if (!cleanName) return null;
+    const profile = {
+      id: "p_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: cleanName,
+      avatar: this.AVATARS.includes(avatar) ? avatar : this.AVATARS[3],
+      order: Date.now(),
+      progress: {}
+    };
+    state.profiles.push(profile);
+    state.activeProfileId = profile.id;
+    this.saveLocal(state);
+    this._cloudWrite(profile.id, this._profileToCloud(profile));
+    return profile;
+  },
+
+  deleteProfile(state, profileId) {
+    state.profiles = state.profiles.filter((p) => p.id !== profileId);
+    if (!state.profiles.some((p) => p.id === state.activeProfileId)) {
+      state.activeProfileId = state.profiles[0] ? state.profiles[0].id : null;
+    }
+    this.saveLocal(state);
+    this._cloudDelete(profileId);
+  },
+
+  /** Catat status satu ayat. Hanya status "lancar" yang memperbarui waktu murajaah. */
+  setAyahStatus(state, profile, surahNumber, ayahNumber, status) {
+    if (!profile || !this.STATUSES.includes(status)) return;
+    const rec = profile.progress[surahNumber] || (profile.progress[surahNumber] = { ayahs: {}, lastReviewed: 0 });
+    rec.ayahs[ayahNumber] = status;
+    const patch = { ayahs: { [ayahNumber]: status } };
+    if (status === "lancar") {
+      rec.lastReviewed = Date.now();
+      patch.lastReviewed = rec.lastReviewed;
+    }
+    this.saveLocal(state);
+    this._cloudWrite(profile.id, { progress: { [surahNumber]: patch } });
+  },
+
+  /** "Siram tanaman": tandai murajaah selesai. */
+  markReviewed(state, profile, surahNumber) {
+    if (!profile) return;
+    const rec = profile.progress[surahNumber] || (profile.progress[surahNumber] = { ayahs: {}, lastReviewed: 0 });
+    rec.lastReviewed = Date.now();
+    this.saveLocal(state);
+    this._cloudWrite(profile.id, { progress: { [surahNumber]: { lastReviewed: rec.lastReviewed } } });
   }
 };
