@@ -8,7 +8,7 @@ KebunQu.Stories = {
           ${story.icon}
         </div>
         <div>
-          <span class="text-[11px] font-bold text-amber-300">${story.surah}</span>
+          <span class="text-xs font-bold text-amber-300">${story.surah}</span>
           <h3 class="font-display font-bold text-base text-white leading-snug">${story.title}</h3>
           <p class="text-xs text-slate-300 line-clamp-2 mt-1">${story.summary}</p>
         </div>
@@ -19,7 +19,7 @@ KebunQu.Stories = {
       <div class="bg-gradient-to-r from-slate-800 to-indigo-950 text-amber-50 rounded-3xl p-5 shadow-md flex items-center justify-between gap-4">
         <div>
           <span class="bg-amber-400/20 text-amber-300 text-xs font-bold px-3 py-1 rounded-full">🌙 Mode Baca Sebelum Tidur</span>
-          <h2 class="font-display font-bold text-2xl text-white mt-2">27 Kisah Surah Juz Amma</h2>
+          <h2 class="font-display font-bold text-2xl text-white mt-2">${KebunQu.STORIES.length} Kisah Surah Juz Amma</h2>
           <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Bacakan kisah hikmah bersama Ayah & Bunda sebelum terlelap.</p>
         </div>
         <div class="text-4xl hidden sm:block">✨📖</div>
@@ -46,12 +46,12 @@ KebunQu.Stories = {
     content.innerHTML = `
       <div class="flex items-center justify-between">
         <span class="bg-amber-400/20 text-amber-300 text-xs font-bold px-3 py-1 rounded-full">${story.surah}</span>
-        <button id="btn-close-story" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+        <button id="btn-close-story" aria-label="Tutup kisah" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
       </div>
 
       <!-- Night Illustration SVG -->
       <div class="rounded-2xl overflow-hidden bg-slate-900 border border-slate-700 p-4 text-center relative">
-        <svg viewBox="0 0 300 110" class="w-full h-28 mx-auto">
+        <svg viewBox="0 0 300 110" class="w-full h-28 mx-auto" aria-hidden="true">
           <circle cx="40" cy="25" r="2" fill="#fde047"/>
           <circle cx="95" cy="18" r="1.5" fill="#fde047"/>
           <circle cx="240" cy="22" r="2" fill="#fde047"/>
@@ -62,7 +62,7 @@ KebunQu.Stories = {
         <div class="text-5xl -mt-20 mb-2">${story.icon}</div>
       </div>
 
-      <h3 class="font-display font-bold text-2xl text-amber-200">${story.title}</h3>
+      <h3 id="modal-story-title" class="font-display font-bold text-2xl text-amber-200">${story.title}</h3>
       <p class="text-sm sm:text-base text-slate-200 leading-relaxed">${story.summary}</p>
 
       <div class="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-4">
@@ -75,14 +75,9 @@ KebunQu.Stories = {
       </button>
     `;
 
-    modal.classList.remove("hidden");
-    modal.classList.add("flex");
+    KebunQu.Modal.open(modal);
 
-    const close = () => {
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-
+    const close = () => KebunQu.Modal.close(modal);
     content.querySelector("#btn-close-story").addEventListener("click", close);
     content.querySelector("#btn-done-story").addEventListener("click", close);
   }
