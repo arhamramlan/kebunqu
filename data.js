@@ -1,0 +1,7 @@
+const SURAH=[[78,"An-Naba'",40],[79,"An-Nazi'at",46],[80,"'Abasa",42],[81,"At-Takwir",29],[82,"Al-Infithar",19],[83,"Al-Muthaffifin",36],[84,"Al-Insyiqaq",25],[85,"Al-Buruj",22],[86,"Ath-Thariq",17],[87,"Al-A'la",19],[88,"Al-Ghasyiyah",26],[89,"Al-Fajr",30],[90,"Al-Balad",20],[91,"Asy-Syams",15],[92,"Al-Lail",21],[93,"Adh-Dhuha",11],[94,"Al-Insyirah",8],[95,"At-Tin",8],[96,"Al-'Alaq",19],[97,"Al-Qadr",5],[98,"Al-Bayyinah",8],[99,"Az-Zalzalah",8],[100,"Al-'Adiyat",11],[101,"Al-Qari'ah",11],[102,"At-Takatsur",8],[103,"Al-'Ashr",3],[104,"Al-Humazah",9],[105,"Al-Fil",5],[106,"Quraisy",4],[107,"Al-Ma'un",7],[108,"Al-Kautsar",3],[109,"Al-Kafirun",6],[110,"An-Nashr",3],[111,"Al-Lahab",5],[112,"Al-Ikhlas",4],[113,"Al-Falaq",5],[114,"An-Nas",6]];
+const PLANT=Array.from("🌻🌷🌹🌺🌼🪻🌸🪷🌵🌴🌳🌲🍀🌿🌱🍄🍎🍊🍋🍉🍇🍓🍒🍑🥕🌽🥦🍅🍆🥑🫐🥝🍍🥥🌾🪴🎋");
+// Tambah kisah lain di sini: kunci = nomor surah. Target PRD: 27 kisah.
+const STORIES={
+105:{e:"🐘",t:"Dahulu ada raja bernama Abrahah yang datang membawa pasukan gajah untuk merobohkan Ka'bah. Tetapi Allah mengirim burung-burung kecil yang membawa batu, dan pasukan itu pun hancur. Allah selalu menjaga rumah-Nya."},
+108:{e:"🌊",t:"Allah memberi Nabi Muhammad ﷺ banyak sekali kebaikan yang disebut Al-Kautsar. Sebagai tanda syukur, kita diajarkan untuk shalat dan berbagi. Bersyukur itu membuat hati senang."},
+112:{e:"☝️",t:"Ada orang yang bertanya, siapakah Allah itu? Maka turunlah surah Al-Ikhlas: Allah itu Esa, tempat bergantung semua makhluk, dan tidak ada yang menyerupai-Nya. Kita belajar mengenal Allah dengan hati yang tulus."}};
