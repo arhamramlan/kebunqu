@@ -1,0 +1,36 @@
+body {
+  font-family: 'Nunito', sans-serif;
+}
+
+.font-display {
+  font-family: 'Fredoka', sans-serif;
+}
+
+.font-quran {
+  font-family: 'Amiri Quran', serif;
+  line-height: 2.35;
+  direction: rtl;
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+@keyframes pulseDrop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.08); }
+}
+
+.plant-healthy {
+  transform-origin: bottom center;
+  animation: sway 4s ease-in-out infinite;
+}
+
+.plant-thirsty {
+  filter: sepia(0.45) saturate(0.75);
+}
+
+.water-badge {
+  animation: pulseDrop 1.6s ease-in-out infinite;
+}

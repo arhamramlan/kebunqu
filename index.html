@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kebun Qur'an (KebunQu) - Sahabat Hafalan Juz Amma</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-amber-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-emerald-600 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 bg-amber-300 text-emerald-900 rounded-2xl flex items-center justify-center font-bold text-xl shadow-inner">
+          🌱
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-lg sm:text-xl leading-tight">Kebun Qur'an</h1>
+          <p class="text-xs text-emerald-100">KebunQu • Hafalan Juz Amma</p>
+        </div>
+      </div>
+
+      <!-- Profile Switcher -->
+      <div class="flex items-center gap-2">
+        <button id="btn-open-profile" class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 rounded-full text-sm font-semibold transition border border-emerald-500">
+          <span id="current-avatar">👧</span>
+          <span id="current-profile-name">Kakak Aisyah</span>
+          <span class="text-xs opacity-80">▼</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 pb-24">
+    <!-- Tab 1: Kebunku -->
+    <section id="view-kebun" class="tab-view space-y-5"></section>
+
+    <!-- Tab 2: Hafalan -->
+    <section id="view-hafalan" class="tab-view hidden space-y-5"></section>
+
+    <!-- Tab 3: Permainan -->
+    <section id="view-game" class="tab-view hidden space-y-5"></section>
+
+    <!-- Tab 4: Kisah Tidur -->
+    <section id="view-kisah" class="tab-view hidden space-y-5"></section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-amber-200 shadow-lg z-30">
+    <div class="max-w-5xl mx-auto grid grid-cols-4 h-16">
+      <button data-tab="kebun" class="nav-btn active flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-bold">
+        <span class="text-xl">🌻</span>
+        <span class="text-xs">Kebunku</span>
+      </button>
+      <button data-tab="hafalan" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
+        <span class="text-xl">📖</span>
+        <span class="text-xs">Hafalan</span>
+      </button>
+      <button data-tab="game" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
+        <span class="text-xl">🎮</span>
+        <span class="text-xs">Permainan</span>
+      </button>
+      <button data-tab="kisah" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-semibold">
+        <span class="text-xl">🌙</span>
+        <span class="text-xs">Kisah Tidur</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Multi-Profil -->
+  <div id="modal-profile" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="font-display font-bold text-xl text-emerald-800">Pilih Kebun Si Kecil</h2>
+        <button id="btn-close-profile" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="profile-list" class="space-y-2.5"></div>
+      <form id="form-add-profile" class="pt-3 border-t border-slate-100 space-y-3">
+        <p class="text-sm font-bold text-slate-700">Tambah Profil Anak Baru</p>
+        <div class="flex gap-2">
+          <select id="new-profile-avatar" class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-lg">
+            <option value="👧">👧</option>
+            <option value="👦">👦</option>
+            <option value="🧕">🧕</option>
+            <option value="🧒">🧒</option>
+          </select>
+          <input id="new-profile-name" type="text" placeholder="Nama panggilan..." required class="flex-1 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm">Tambah</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Kisah Tidur -->
+  <div id="modal-story" class="fixed inset-0 bg-slate-900/80 hidden items-center justify-center p-4 z-50">
+    <div id="modal-story-content" class="bg-slate-800 text-amber-50 border border-slate-700 rounded-3xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl space-y-4"></div>
+  </div>
+
+  <!-- Modular Scripts (Order Matters) -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/garden.js"></script>
+  <script src="js/hafalan.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/stories.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
