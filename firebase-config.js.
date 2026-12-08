@@ -1,21 +1,35 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+window.KebunQu = window.KebunQu || {};
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
+/**
+ * KONFIGURASI FIREBASE FIRESTORE (GRATIS)
+ * Ganti nilai di bawah ini dengan konfigurasi dari Firebase Console Anda
+ * (Project Settings -> General -> Your apps -> Web app).
+ */
+KebunQu.FIREBASE_CONFIG = {
   apiKey: "AIzaSyDVZEGk2fMRzbALOXMNjIJe4-N23S5ul-4",
   authDomain: "kebun-quran.firebaseapp.com",
   projectId: "kebun-quran",
   storageBucket: "kebun-quran.firebasestorage.app",
   messagingSenderId: "741370239716",
-  appId: "1:741370239716:web:75189ba7cfa05b5b14eaf1",
-  measurementId: "G-VQZH7TXN76"
+  appId: "1:741370239716:web:75189ba7cfa05b5b14eaf1"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+KebunQu.initFirebase = function () {
+  const cfg = KebunQu.FIREBASE_CONFIG;
+  const isConfigured = cfg && cfg.apiKey && !cfg.apiKey.startsWith("GANTI_");
+
+  if (!isConfigured || typeof firebase === "undefined") {
+    console.info("KebunQu berjalan dalam mode lokal (Firebase belum dikonfigurasi).");
+    return null;
+  }
+
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(cfg);
+    }
+    return firebase.firestore();
+  } catch (err) {
+    console.error("Gagal menginisialisasi Firebase:", err);
+    return null;
+  }
+};
