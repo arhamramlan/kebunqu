@@ -4,6 +4,7 @@ KebunQu.Hafalan = {
   BASMALAH: "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
   selectedSurahNumber: null,
   searchQuery: "",
+  listMode: "all", // all = Belajar, murajaah = Murajaah
   _req: 0, // token permintaan: respons lama yang terlambat diabaikan
 
   /** Batalkan pemuatan surah yang masih berjalan (dipanggil saat pindah tab). */
@@ -37,18 +38,29 @@ KebunQu.Hafalan = {
     KebunQu.API.stopAudio();
     this.cancelPending();
 
+    const isMurajaah = this.listMode === "murajaah";
+    const segBtn = (mode, label) => `<button data-mode="${mode}" class="seg-btn flex-1 px-4 py-2 rounded-xl text-sm font-bold transition ${this.listMode === mode ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}">${label}</button>`;
+
     container.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-3">
         <div>
-          <h2 class="font-display font-bold text-2xl text-emerald-900">Daftar ${KebunQu.SURAHS.length} Surah Juz Amma</h2>
-          <p class="text-xs sm:text-sm text-slate-600">Pilih surah untuk mendengarkan audio dan setor hafalan ke Ayah & Bunda.</p>
+          <h2 class="font-extrabold text-3xl text-ink">${isMurajaah ? 'Murajaah' : 'Belajar'}</h2>
+          <p class="text-sm text-slate-500">${isMurajaah ? 'Ulangi hafalanmu supaya tanaman tetap segar 💧' : 'Pilih surah untuk mendengarkan audio dan setor hafalan ke Ayah & Bunda.'}</p>
         </div>
-        <input id="search-surah" type="text" value="${esc(this.searchQuery)}" aria-label="Cari surah" placeholder="Cari surah (mis. An-Nas)..." class="bg-white border border-emerald-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500 sm:w-64" />
+        <div class="flex p-1 bg-slate-100 rounded-2xl">${segBtn("all", "🌱 Belajar")}${segBtn("murajaah", "💧 Murajaah")}</div>
+        <input id="search-surah" type="text" value="${esc(this.searchQuery)}" aria-label="Cari surah" placeholder="Cari surah (mis. An-Nas)..." class="w-full bg-white border border-slate-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
       </div>
       <div id="surah-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     `;
 
     this.updateList(container, state);
+
+    container.querySelectorAll(".seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.listMode = btn.dataset.mode;
+        this.renderList(container, state);
+      });
+    });
 
     // Hanya isi daftar yang dirender ulang, sehingga kolom pencarian tidak kehilangan fokus.
     container.querySelector("#search-surah").addEventListener("input", (e) => {
@@ -63,20 +75,36 @@ KebunQu.Hafalan = {
     if (!listEl) return;
     const profile = KebunQu.Storage.getActiveProfile(state);
     const q = this.searchQuery.trim().toLowerCase();
-    const filtered = KebunQu.SURAHS.filter(s =>
+    const isMurajaah = this.listMode === "murajaah";
+    let filtered = KebunQu.SURAHS.filter(s =>
       s.name.toLowerCase().includes(q) ||
       s.meaning.toLowerCase().includes(q) ||
       String(s.number).includes(q)
     );
 
+    if (isMurajaah) {
+      // Hanya surah yang sudah mulai dihafal; yang haus dan paling lama tak diulang di paling atas.
+      filtered = filtered
+        .map(s => ({ s, st: KebunQu.Garden.getSurahStats(profile, s), rec: profile.progress[s.number] }))
+        .filter(x => x.st.lancar + x.st.dibantu > 0)
+        .sort((a, b) =>
+          (Number(b.st.isThirsty) - Number(a.st.isThirsty)) ||
+          (((a.rec && a.rec.lastReviewed) || 0) - ((b.rec && b.rec.lastReviewed) || 0)))
+        .map(x => x.s);
+    }
+
     if (!filtered.length) {
-      listEl.innerHTML = `<p class="col-span-full text-center text-sm text-slate-500 py-6">Surah tidak ditemukan.</p>`;
+      listEl.innerHTML = `<p class="col-span-full text-center text-sm text-slate-500 py-6">${isMurajaah && !q ? 'Belum ada surah untuk diulang. Mulai belajar dulu ya! 🌱' : 'Surah tidak ditemukan.'}</p>`;
       return;
     }
 
     listEl.innerHTML = filtered.map(surah => {
       const stats = KebunQu.Garden.getSurahStats(profile, surah);
       const pct = Math.round((stats.lancar / surah.ayahs) * 100);
+      const rec = profile.progress[surah.number];
+      const sub = isMurajaah
+        ? `Terakhir diulang: ${KebunQu.relativeDays(rec && rec.lastReviewed)}`
+        : `${surah.meaning} • ${surah.ayahs} Ayat`;
       return `
         <button data-surah="${surah.number}" class="surah-item bg-white hover:bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm transition text-left">
           <div class="flex items-center gap-3">
@@ -89,7 +117,7 @@ KebunQu.Hafalan = {
                 ${stats.isThirsty ? `<span class="text-xs bg-sky-100 text-sky-700 font-bold px-2 py-0.5 rounded-full">💧 Haus</span>` : ''}
                 ${stats.isComplete && !stats.isThirsty ? `<span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">🌻 Mekar</span>` : ''}
               </div>
-              <p class="text-xs text-slate-500">${esc(surah.meaning)} • ${surah.ayahs} Ayat</p>
+              <p class="text-xs text-slate-500">${esc(sub)}</p>
             </div>
           </div>
           <div class="text-right shrink-0">
