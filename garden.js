@@ -22,7 +22,8 @@ KebunQu.Garden = {
     else if (progressRatio >= 0.5) stage = "growing";
     else if (progressRatio > 0) stage = "sprout";
 
-    const elapsed = Date.now() - (record.lastReviewed || Date.now());
+    const now = Date.now() + (KebunQu.debugOffsetMs || 0);
+    const elapsed = now - (record.lastReviewed || now);
     const isThirsty = isComplete && elapsed > this.THIRSTY_THRESHOLD_MS;
 
     return { lancar, dibantu, total: surah.ayahs, stage, isComplete, isThirsty };
@@ -35,7 +36,7 @@ KebunQu.Garden = {
 
     if (stage === "seed") {
       return `
-        <svg viewBox="0 0 80 80" class="w-16 h-16 mx-auto">
+        <svg viewBox="0 0 80 80" class="w-16 h-16 mx-auto" aria-hidden="true">
           <ellipse cx="40" cy="66" rx="26" ry="7" fill="#92400e" opacity="0.35"/>
           <circle cx="40" cy="60" r="6" fill="#78350f"/>
           <path d="M38 56 Q40 52 42 56" stroke="#a16207" stroke-width="2" fill="none"/>
@@ -43,7 +44,7 @@ KebunQu.Garden = {
     }
     if (stage === "sprout") {
       return `
-        <svg viewBox="0 0 80 80" class="w-16 h-16 mx-auto ${animClass}">
+        <svg viewBox="0 0 80 80" class="w-16 h-16 mx-auto ${animClass}" aria-hidden="true">
           <ellipse cx="40" cy="68" rx="26" ry="7" fill="#92400e" opacity="0.35"/>
           <path d="M40 66 Q40 50 40 44" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
           <path d="M40 50 Q28 42 26 50 Q32 56 40 52" fill="#22c55e"/>
@@ -52,7 +53,7 @@ KebunQu.Garden = {
     }
     if (stage === "growing") {
       return `
-        <svg viewBox="0 0 80 80" class="w-16 h-16 mx-auto ${animClass}">
+        <svg viewBox="0 0 80 80" class="w-16 h-16 mx-auto ${animClass}" aria-hidden="true">
           <ellipse cx="40" cy="68" rx="26" ry="7" fill="#92400e" opacity="0.35"/>
           <path d="M40 66 Q38 44 40 28" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>
           <path d="M40 52 Q24 44 22 52 Q30 60 40 54" fill="#16a34a"/>
@@ -61,7 +62,7 @@ KebunQu.Garden = {
         </svg>`;
     }
     return `
-      <svg viewBox="0 0 80 80" class="w-16 h-16 mx-auto ${animClass}">
+      <svg viewBox="0 0 80 80" class="w-16 h-16 mx-auto ${animClass}" aria-hidden="true">
         <ellipse cx="40" cy="68" rx="26" ry="7" fill="#92400e" opacity="0.35"/>
         <path d="M40 66 Q39 42 40 26" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>
         <path d="M40 52 Q23 43 21 52 Q29 60 40 54" fill="#16a34a"/>
@@ -75,8 +76,12 @@ KebunQu.Garden = {
       </svg>`;
   },
 
+  /** onSimulateDays hanya diberikan pada mode debug (?debug=1); bila kosong tombolnya tidak tampil. */
   render(container, state, onOpenSurah, onSimulateDays) {
+    const esc = KebunQu.esc;
     const profile = KebunQu.Storage.getActiveProfile(state);
+    const totalSurahs = KebunQu.SURAHS.length;
+    const totalAyahs = KebunQu.SURAHS.reduce((sum, s) => sum + s.ayahs, 0);
     let totalBloom = 0;
     let totalLancarAyahs = 0;
     const thirstySurahs = [];
@@ -93,8 +98,8 @@ KebunQu.Garden = {
           <div class="text-xs font-bold text-slate-400">#${surah.number}</div>
           ${this.renderPlantSVG(stats.stage, stats.isThirsty, idx)}
           <div class="mt-1">
-            <p class="font-bold text-xs sm:text-sm text-slate-800 truncate">${surah.name}</p>
-            <p class="text-[11px] text-emerald-700 font-semibold">${stats.lancar}/${surah.ayahs} ayat</p>
+            <p class="font-bold text-xs sm:text-sm text-slate-800 truncate">${esc(surah.name)}</p>
+            <p class="text-xs text-emerald-700 font-semibold">${stats.lancar}/${surah.ayahs} ayat</p>
           </div>
         </button>
       `;
@@ -104,17 +109,17 @@ KebunQu.Garden = {
       <!-- Banner Ringkasan -->
       <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-3xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span class="bg-white/20 text-xs font-bold px-3 py-1 rounded-full">Kebun ${profile.name}</span>
-          <h2 class="font-display font-bold text-2xl mt-2">Assalamu'alaikum, ${profile.name}! ${profile.avatar}</h2>
+          <span class="bg-white/20 text-xs font-bold px-3 py-1 rounded-full">Kebun ${esc(profile.name)}</span>
+          <h2 class="font-display font-bold text-2xl mt-2">Assalamu'alaikum, ${esc(profile.name)}! ${esc(profile.avatar)}</h2>
           <p class="text-sm text-emerald-100 mt-0.5">Ayo siram tanaman hafalanmu dengan murajaah hari ini.</p>
         </div>
         <div class="flex gap-3">
           <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-4 py-2.5 text-center">
-            <div class="font-display font-bold text-2xl">${totalBloom}<span class="text-sm font-normal">/37</span></div>
+            <div class="font-display font-bold text-2xl">${totalBloom}<span class="text-sm font-normal">/${totalSurahs}</span></div>
             <div class="text-xs text-emerald-100">Tanaman Mekar</div>
           </div>
           <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-4 py-2.5 text-center">
-            <div class="font-display font-bold text-2xl">${totalLancarAyahs}<span class="text-sm font-normal">/564</span></div>
+            <div class="font-display font-bold text-2xl">${totalLancarAyahs}<span class="text-sm font-normal">/${totalAyahs}</span></div>
             <div class="text-xs text-emerald-100">Ayat Lancar</div>
           </div>
         </div>
@@ -127,7 +132,7 @@ KebunQu.Garden = {
             <span class="text-2xl">💧</span>
             <div>
               <h3 class="font-bold text-sky-900 text-sm sm:text-base">Ada ${thirstySurahs.length} Tanaman Haus Butuh Murajaah!</h3>
-              <p class="text-xs sm:text-sm text-sky-700">Surah <strong>${thirstySurahs.map(s => s.name).join(", ")}</strong> sudah lebih dari 3 hari belum diulang.</p>
+              <p class="text-xs sm:text-sm text-sky-700">Surah <strong>${thirstySurahs.map(s => esc(s.name)).join(", ")}</strong> sudah lebih dari 3 hari belum diulang.</p>
             </div>
           </div>
           <button data-surah="${thirstySurahs[0].number}" class="garden-card bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-sm shrink-0">
@@ -136,15 +141,15 @@ KebunQu.Garden = {
         </div>
       ` : ''}
 
-      <!-- Toolbar Simulasi -->
-      <div class="flex items-center justify-between">
-        <h3 class="font-display font-bold text-lg text-emerald-900">Koleksi 37 Tanaman Juz Amma</h3>
-        <button id="btn-simulate-days" class="text-xs bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold px-3 py-1.5 rounded-xl transition">
-          ⏩ Simulasikan 4 Hari Berlalu
-        </button>
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-display font-bold text-lg text-emerald-900">Koleksi ${totalSurahs} Tanaman Juz Amma</h3>
+        ${onSimulateDays ? `
+          <button id="btn-simulate-days" class="text-xs bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold px-3 py-1.5 rounded-xl transition">
+            ⏩ (Debug) Majukan Waktu 4 Hari
+          </button>` : ''}
       </div>
 
-      <!-- Grid 37 Tanaman -->
+      <!-- Grid Tanaman -->
       <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
         ${cardsHtml}
       </div>
@@ -152,13 +157,12 @@ KebunQu.Garden = {
 
     container.querySelectorAll(".garden-card").forEach(btn => {
       btn.addEventListener("click", () => {
-        const surahNum = parseInt(btn.dataset.surah, 10);
-        onOpenSurah(surahNum);
+        onOpenSurah(parseInt(btn.dataset.surah, 10));
       });
     });
 
     const simBtn = container.querySelector("#btn-simulate-days");
-    if (simBtn) {
+    if (simBtn && onSimulateDays) {
       simBtn.addEventListener("click", onSimulateDays);
     }
   }
