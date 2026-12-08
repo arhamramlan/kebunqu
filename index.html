@@ -1,1 +1,669 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kebun Qur'an</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2e7d32"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body><header id="top"></header><main id="app"></main><nav id="nav"></nav><script src="data.js"></script><script src="app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kebun Hafalan - Juz Amma Anak</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Fredoka', sans-serif;
+      background-color: #f0fdf4;
+      user-select: none;
+    }
+    .font-arab {
+      font-family: 'Amiri', serif;
+      line-height: 2.2;
+    }
+    @keyframes bounce-slow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-bounce-slow {
+      animation: bounce-slow 2.5s infinite;
+    }
+    @keyframes droop {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(6deg); }
+    }
+    .animate-droop {
+      animation: droop 3s infinite ease-in-out;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #dcfce7; }
+    ::-webkit-scrollbar-thumb { background: #86efac; border-radius: 10px; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col max-w-md mx-auto bg-white shadow-2xl border-x border-emerald-100 relative overflow-x-hidden">
+
+  <!-- TOP HEADER: Profil & Status Offline -->
+  <header class="bg-emerald-500 text-white p-4 rounded-b-3xl shadow-md sticky top-0 z-20">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleProfileModal()" class="w-12 h-12 rounded-full bg-white text-2xl flex items-center justify-center shadow-inner border-2 border-amber-300 active:scale-95 transition">
+          <span id="current-avatar">👧🏻</span>
+        </button>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 id="current-name" class="font-bold text-lg leading-tight">Kakak Aisyah</h1>
+            <button onclick="toggleProfileModal()" class="text-xs bg-emerald-600 px-2 py-0.5 rounded-full hover:bg-emerald-700">Ganti</button>
+          </div>
+          <p class="text-xs text-emerald-100 flex items-center gap-1 mt-0.5">
+            <span class="w-2 h-2 rounded-full bg-amber-300 inline-block"></span> Mode Offline Siap
+          </p>
+        </div>
+      </div>
+      <div class="text-right">
+        <div class="bg-emerald-600/80 px-3 py-1.5 rounded-2xl border border-emerald-400">
+          <span class="text-xs block text-emerald-100">Tanaman</span>
+          <span id="garden-count" class="font-bold text-base text-amber-300">1 / 37 🌱</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main id="app-content" class="flex-1 p-4 pb-24 overflow-y-auto">
+    <!-- Konten dinamis dirender di sini -->
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-emerald-100 px-2 py-2 flex justify-around items-center z-20 rounded-t-2xl shadow-[0_-4px_15px_rgba(0,0,0,0.05)]">
+    <button onclick="switchTab('kebun')" id="nav-kebun" class="nav-btn flex flex-col items-center p-2 rounded-xl text-emerald-600 bg-emerald-50 w-1/4 transition">
+      <span class="text-2xl">🌻</span>
+      <span class="text-xs font-semibold mt-1">Kebunku</span>
+    </button>
+    <button onclick="switchTab('hafalan')" id="nav-hafalan" class="nav-btn flex flex-col items-center p-2 rounded-xl text-slate-400 hover:text-emerald-600 w-1/4 transition">
+      <span class="text-2xl">📖</span>
+      <span class="text-xs font-semibold mt-1">Hafalan</span>
+    </button>
+    <button onclick="switchTab('game')" id="nav-game" class="nav-btn flex flex-col items-center p-2 rounded-xl text-slate-400 hover:text-emerald-600 w-1/4 transition">
+      <span class="text-2xl">🎮</span>
+      <span class="text-xs font-semibold mt-1">Main</span>
+    </button>
+    <button onclick="switchTab('kisah')" id="nav-kisah" class="nav-btn flex flex-col items-center p-2 rounded-xl text-slate-400 hover:text-emerald-600 w-1/4 transition">
+      <span class="text-2xl">🌙</span>
+      <span class="text-xs font-semibold mt-1">Kisah</span>
+    </button>
+  </nav>
+
+  <!-- MODAL GANTI PROFIL (KAKAK & ADIK) -->
+  <div id="profile-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl transform transition-all">
+      <h2 class="text-xl font-bold text-center text-emerald-700 mb-1">Siapa yang Mau Menghafal?</h2>
+      <p class="text-xs text-center text-slate-500 mb-5">Setiap anak punya kebun & progres sendiri</p>
+      
+      <div class="space-y-3" id="profile-list">
+        <!-- List profil dirender via JS -->
+      </div>
+
+      <button onclick="toggleProfileModal()" class="mt-6 w-full py-3 rounded-2xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition">
+        Tutup
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap">
+    Pesan notifikasi
+  </div>
+
+  <script>
+    // --- DATABASE CONTOH JUZ AMMA & CERITA ---
+    const SURAHS = [
+      {
+        id: 114,
+        name: "An-Nas",
+        meaning: "Manusia",
+        plantIcon: "🌻",
+        plantName: "Bunga Matahari",
+        verses: [
+          { num: 1, arab: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", latin: "Qul a'ụżu birabbin-nās" },
+          { num: 2, arab: "مَلِكِ النَّاسِ", latin: "Malikin-nās" },
+          { num: 3, arab: "إِلَٰهِ النَّاسِ", latin: "Ilāhin-nās" },
+          { num: 4, arab: "مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ", latin: "Min syarril-waswāsil-khannās" },
+          { num: 5, arab: "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ", latin: "Allażī yuwaswisu fī ṣudụrin-nās" },
+          { num: 6, arab: "مِنَ الْجِنَّةِ وَالنَّاسِ", latin: "Minal-jinnati wan-nās" }
+        ]
+      },
+      {
+        id: 113,
+        name: "Al-Falaq",
+        meaning: "Waktu Subuh",
+        plantIcon: "🌷",
+        plantName: "Bunga Tulip",
+        verses: [
+          { num: 1, arab: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", latin: "Qul a'ụżu birabbil-falaq" },
+          { num: 2, arab: "مِن شَرِّ مَا خَلَقَ", latin: "Min syarri mā khalaq" },
+          { num: 3, arab: "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ", latin: "Wa min syarri gāsiqin iżā waqab" },
+          { num: 4, arab: "وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ", latin: "Wa min syarrin-naffāṡāti fil-'uqad" },
+          { num: 5, arab: "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", latin: "Wa min syarri ḥāsidin iżā ḥasad" }
+        ]
+      },
+      {
+        id: 112,
+        name: "Al-Ikhlas",
+        meaning: "Memurnikan Keesaan Allah",
+        plantIcon: "🍓",
+        plantName: "Stroberi Manis",
+        verses: [
+          { num: 1, arab: "قُلْ هُوَ اللَّهُ أَحَدٌ", latin: "Qul huwallāhu aḥad" },
+          { num: 2, arab: "اللَّهُ الصَّمَدُ", latin: "Allāhuṣ-ṣamad" },
+          { num: 3, arab: "لَمْ يَلِدْ وَلَمْ يُولَدْ", latin: "Lam yalid wa lam yụlad" },
+          { num: 4, arab: "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", latin: "Wa lam yakul lahụ kufuwan aḥad" }
+        ]
+      },
+      {
+        id: 108,
+        name: "Al-Kautsar",
+        meaning: "Nikmat yang Banyak",
+        plantIcon: "🌳",
+        plantName: "Pohon Apel",
+        verses: [
+          { num: 1, arab: "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ", latin: "Innā a'ṭainākal-kauṡar" },
+          { num: 2, arab: "فَصَلِّ لِرَبِّكَ وَانْحَرْ", latin: "Fa ṣalli lirabbika wan-ḥar" },
+          { num: 3, arab: "إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ", latin: "Inna syāni'aka huwal-abtar" }
+        ]
+      }
+    ];
+
+    const STORIES = [
+      {
+        id: 1,
+        surah: "Al-Fil (Gajah)",
+        emoji: "🐘",
+        title: "Pasukan Gajah Raja Abrahah",
+        readTime: "3 Menit",
+        content: "Dahulu kala, ada seorang raja sombong bernama Abrahah yang ingin menghancurkan Ka'bah. Ia membawa pasukan besar dan gajah yang sangat kuat. Namun, Allah melindungi rumah-Nya dengan mengirimkan burung-burung Ababil yang membawa batu panas dari tanah liat. Pasukan gajah pun kalah seketika. Pelajarannya: Allah selalu melindungi orang-orang yang beriman."
+      },
+      {
+        id: 2,
+        surah: "Al-Kautsar (Nikmat Berlimpah)",
+        emoji: "🏞️",
+        title: "Telaga Surga untuk Nabi Muhammad",
+        readTime: "2 Menit",
+        content: "Saat Nabi Muhammad ﷺ merasa sedih karena diejek oleh orang-orang yang membencinya, Allah menurunkan surah Al-Kautsar. Allah berjanji memberikan telaga yang airnya lebih putih dari susu dan lebih manis dari madu di surga nanti. Allah juga mengingatkan kita untuk selalu rajin shalat dan berkurban sebagai tanda syukur."
+      },
+      {
+        id: 3,
+        surah: "An-Nas (Manusia)",
+        emoji: "🛡️",
+        title: "Doa Perlindungan Sebelum Tidur",
+        readTime: "2 Menit",
+        content: "Pernahkah adik merasa takut saat lampu kamar dimatikan? Surah An-Nas mengajarkan kita untuk meminta perlindungan hanya kepada Allah, Raja seluruh manusia, dari bisikan jahat yang bersembunyi di dalam hati. Yuk baca surah An-Nas sebelum memejamkan mata agar tidur kita dijaga malaikat!"
+      }
+    ];
+
+    // --- STATE MANAGEMENT (MULTI-PROFIL) ---
+    let state = {
+      currentTab: 'kebun',
+      activeSurahId: 114,
+      activeProfileId: 'kakak',
+      isNightMode: false,
+      audioPlaying: null, // { surahId, verseNum, isSlow, isLoop }
+      gameDifficulty: 'mudah',
+      gameScore: 0,
+      profiles: {
+        kakak: {
+          id: 'kakak',
+          name: 'Kakak Aisyah',
+          avatar: '👧🏻',
+          age: '6 Tahun',
+          // Status per ayat: 'lancar', 'dibantu', 'belum'
+          // isThirsty: simulasi tanaman haus karena belum di-murajaah
+          progress: {
+            114: { verses: { 1: 'lancar', 2: 'lancar', 3: 'lancar', 4: 'lancar', 5: 'lancar', 6: 'lancar' }, isThirsty: true },
+            113: { verses: { 1: 'lancar', 2: 'lancar', 3: 'dibantu', 4: 'belum', 5: 'belum' }, isThirsty: false },
+            112: { verses: { 1: 'lancar', 2: 'lancar', 3: 'lancar', 4: 'lancar' }, isThirsty: false },
+            108: { verses: { 1: 'belum', 2: 'belum', 3: 'belum' }, isThirsty: false }
+          }
+        },
+        adik: {
+          id: 'adik',
+          name: 'Adik Umar',
+          avatar: '👦🏻',
+          age: '4 Tahun',
+          progress: {
+            114: { verses: { 1: 'lancar', 2: 'dibantu', 3: 'belum', 4: 'belum', 5: 'belum', 6: 'belum' }, isThirsty: false },
+            113: { verses: { 1: 'belum', 2: 'belum', 3: 'belum', 4: 'belum', 5: 'belum' }, isThirsty: false },
+            112: { verses: { 1: 'lancar', 2: 'lancar', 3: 'lancar', 4: 'lancar' }, isThirsty: true },
+            108: { verses: { 1: 'belum', 2: 'belum', 3: 'belum' }, isThirsty: false }
+          }
+        }
+      }
+    };
+
+    // --- HELPER FUNCTIONS ---
+    function getProfile() {
+      return state.profiles[state.activeProfileId];
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2500);
+    }
+
+    function isSurahCompleted(profile, surah) {
+      const p = profile.progress[surah.id];
+      if (!p) return false;
+      return surah.verses.every(v => p.verses[v.num] === 'lancar');
+    }
+
+    function updateHeader() {
+      const p = getProfile();
+      document.getElementById('current-avatar').textContent = p.avatar;
+      document.getElementById('current-name').textContent = p.name;
+      
+      const completedCount = SURAHS.filter(s => isSurahCompleted(p, s)).length;
+      document.getElementById('garden-count').textContent = `${completedCount} / 37 🌱`;
+    }
+
+    // --- NAVIGATION & TABS ---
+    function switchTab(tabName) {
+      state.currentTab = tabName;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-emerald-600', 'bg-emerald-50');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      activeBtn.classList.remove('text-slate-400');
+      activeBtn.classList.add('text-emerald-600', 'bg-emerald-50');
+      
+      render();
+    }
+
+    function toggleProfileModal() {
+      const modal = document.getElementById('profile-modal');
+      modal.classList.toggle('hidden');
+      if (!modal.classList.contains('hidden')) {
+        renderProfileList();
+      }
+    }
+
+    function selectProfile(id) {
+      state.activeProfileId = id;
+      toggleProfileModal();
+      updateHeader();
+      render();
+      showToast(`Halo, ${getProfile().name}! Yuk lanjut menghafal 🌟`);
+    }
+
+    function renderProfileList() {
+      const list = document.getElementById('profile-list');
+      list.innerHTML = Object.values(state.profiles).map(p => {
+        const isSelected = p.id === state.activeProfileId;
+        const completed = SURAHS.filter(s => isSurahCompleted(p, s)).length;
+        return `
+          <div onclick="selectProfile('${p.id}')" class="flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-100 hover:border-emerald-200'}">
+            <div class="flex items-center gap-3">
+              <span class="text-4xl">${p.avatar}</span>
+              <div>
+                <h3 class="font-bold text-slate-800">${p.name}</h3>
+                <p class="text-xs text-slate-500">${p.age} • ${completed} Tanaman Tumbuh</p>
+              </div>
+            </div>
+            ${isSelected ? '<span class="bg-emerald-500 text-white text-xs px-2.5 py-1 rounded-full font-semibold">Aktif</span>' : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- VIEW 1: KEBUN HAFALAN & PENGINGAT MURAJAAH ---
+    function renderKebun() {
+      const profile = getProfile();
+      const thirstySurahs = SURAHS.filter(s => isSurahCompleted(profile, s) && profile.progress[s.id]?.isThirsty);
+
+      let alertHtml = '';
+      if (thirstySurahs.length > 0) {
+        alertHtml = `
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-5 flex items-start gap-3 shadow-sm">
+            <span class="text-3xl animate-bounce">💧</span>
+            <div class="flex-1">
+              <h3 class="font-bold text-amber-800 text-sm">Ada Tanaman Haus Nih!</h3>
+              <p class="text-xs text-amber-700 mt-0.5">Surah <b>${thirstySurahs[0].name}</b> perlu di-murajaah supaya tanamannya segar lagi.</p>
+              <button onclick="openSurahForMurajaah(${thirstySurahs[0].id})" class="mt-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold text-xs px-3 py-1.5 rounded-xl shadow-sm transition">
+                Siram dengan Murajaah 🚿
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const gridHtml = SURAHS.map(surah => {
+        const completed = isSurahCompleted(profile, surah);
+        const prog = profile.progress[surah.id];
+        const isThirsty = completed && prog?.isThirsty;
+        const lancarCount = Object.values(prog?.verses || {}).filter(v => v === 'lancar').length;
+        const totalVerses = surah.verses.length;
+
+        if (completed) {
+          return `
+            <div onclick="openSurahForMurajaah(${surah.id})" class="relative bg-gradient-to-b ${isThirsty ? 'from-amber-100 to-amber-200 border-amber-400' : 'from-emerald-100 to-green-200 border-emerald-300'} border-2 rounded-3xl p-4 flex flex-col items-center justify-center text-center cursor-pointer active:scale-95 transition shadow-sm">
+              ${isThirsty ? '<span class="absolute top-2 right-2 bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">💧 Haus</span>' : '<span class="absolute top-2 right-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">✓ Hafal</span>'}
+              <div class="text-5xl my-2 ${isThirsty ? 'animate-droop grayscale-[40%]' : 'animate-bounce-slow'}">${surah.plantIcon}</div>
+              <h4 class="font-bold text-slate-800 text-sm">${surah.name}</h4>
+              <p class="text-[11px] text-slate-600">${surah.plantName}</p>
+            </div>
+          `;
+        } else {
+          return `
+            <div onclick="openSurahForMurajaah(${surah.id})" class="bg-amber-900/5 border-2 border-dashed border-amber-900/20 rounded-3xl p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-amber-900/10 transition">
+              <div class="text-4xl my-2 opacity-60">${lancarCount > 0 ? '🌱' : '🕳️'}</div>
+              <h4 class="font-bold text-slate-700 text-sm">${surah.name}</h4>
+              <p class="text-[11px] text-slate-500">${lancarCount}/${totalVerses} Ayat</p>
+            </div>
+          `;
+        }
+      }).join('');
+
+      return `
+        <div>
+          <div class="mb-4">
+            <h2 class="text-xl font-bold text-emerald-800">Kebun Hafalan ${profile.name}</h2>
+            <p class="text-xs text-slate-500">Hafalkan 1 surah sampai tuntas untuk menumbuhkan tanaman baru!</p>
+          </div>
+          ${alertHtml}
+          <div class="grid grid-cols-2 gap-3">
+            ${gridHtml}
+          </div>
+          <div class="mt-6 bg-emerald-50 rounded-2xl p-4 text-center border border-emerald-100">
+            <p class="text-xs text-emerald-700">✨ Menampilkan 4 contoh surah dari total <b>37 Surah Juz Amma</b> di versi lengkap.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function openSurahForMurajaah(surahId) {
+      state.activeSurahId = surahId;
+      switchTab('hafalan');
+    }
+
+    // --- VIEW 2: MODUL HAFALAN & SETORAN AYAH/BUNDA ---
+    function renderHafalan() {
+      const profile = getProfile();
+      const surah = SURAHS.find(s => s.id === state.activeSurahId) || SURAHS[0];
+      const prog = profile.progress[surah.id];
+      const isThirsty = isSurahCompleted(profile, surah) && prog?.isThirsty;
+
+      const surahTabs = SURAHS.map(s => `
+        <button onclick="state.activeSurahId = ${s.id}; render();" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${s.id === surah.id ? 'bg-emerald-500 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+          ${s.name}
+        </button>
+      `).join('');
+
+      const versesHtml = surah.verses.map(v => {
+        const status = prog.verses[v.num] || 'belum';
+        const isPlayingThis = state.audioPlaying?.surahId === surah.id && state.audioPlaying?.verseNum === v.num;
+
+        return `
+          <div class="bg-white border-2 ${isPlayingThis ? 'border-emerald-400 bg-emerald-50/30' : 'border-slate-100'} rounded-3xl p-4 shadow-sm mb-3 transition">
+            <div class="flex justify-between items-center mb-2">
+              <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center">
+                ${v.num}
+              </span>
+              <!-- Kontrol Audio Anak: Play, Loop, Perlambat -->
+              <div class="flex items-center gap-1.5">
+                <button onclick="simulateAudio(${surah.id}, ${v.num}, false, false)" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition ${isPlayingThis && !state.audioPlaying.isSlow && !state.audioPlaying.isLoop ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-emerald-100'}">
+                  <span>${isPlayingThis && !state.audioPlaying.isSlow && !state.audioPlaying.isLoop ? '🔊 Suara Anak...' : '▶️ Dengar'}</span>
+                </button>
+                <button onclick="simulateAudio(${surah.id}, ${v.num}, true, false)" title="Perlambat Bacaan" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${isPlayingThis && state.audioPlaying.isSlow ? 'bg-amber-400 text-amber-950' : 'bg-slate-100 text-slate-600 hover:bg-amber-100'}">
+                  🐢 0.75x
+                </button>
+                <button onclick="simulateAudio(${surah.id}, ${v.num}, false, true)" title="Ulang Terus" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${isPlayingThis && state.audioPlaying.isLoop ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-blue-100'}">
+                  🔁 Ulang
+                </button>
+              </div>
+            </div>
+
+            <!-- Teks Arab & Latin -->
+            <p class="font-arab text-2xl text-right text-slate-800 my-3 px-1">${v.arab}</p>
+            <p class="text-xs text-slate-400 italic mb-3">${v.latin}</p>
+
+            <!-- Setoran ke Ayah & Bunda -->
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-400">Setoran Ayah/Bunda:</span>
+              <div class="flex gap-1">
+                <button onclick="setVerseStatus(${surah.id}, ${v.num}, 'lancar')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${status === 'lancar' ? 'bg-emerald-500 text-white shadow-sm' : 'bg-slate-100 text-slate-500'}">
+                  🟢 Lancar
+                </button>
+                <button onclick="setVerseStatus(${surah.id}, ${v.num}, 'dibantu')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${status === 'dibantu' ? 'bg-amber-400 text-amber-950 shadow-sm' : 'bg-slate-100 text-slate-500'}">
+                  🟡 Dibantu
+                </button>
+                <button onclick="setVerseStatus(${surah.id}, ${v.num}, 'belum')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${status === 'belum' ? 'bg-slate-400 text-white shadow-sm' : 'bg-slate-100 text-slate-500'}">
+                  ⚪ Belum
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div>
+          <!-- Pilihan Surah -->
+          <div class="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
+            ${surahTabs}
+          </div>
+
+          <!-- Header Surah -->
+          <div class="bg-emerald-600 text-white rounded-3xl p-4 mb-4 flex items-center justify-between shadow-md">
+            <div>
+              <h2 class="text-lg font-bold">Surah ${surah.name}</h2>
+              <p class="text-xs text-emerald-100">${surah.meaning} • ${surah.verses.length} Ayat</p>
+            </div>
+            <div class="text-4xl">${surah.plantIcon}</div>
+          </div>
+
+          ${isThirsty ? `
+            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 mb-4 flex items-center justify-between">
+              <span class="text-xs text-blue-800 font-medium">💧 Tanaman sedang haus! Selesai murajaah?</span>
+              <button onclick="waterPlant(${surah.id})" class="bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm active:scale-95">
+                Selesai Murajaah
+              </button>
+            </div>
+          ` : ''}
+
+          <!-- Daftar Ayat -->
+          <div>${versesHtml}</div>
+        </div>
+      `;
+    }
+
+    function simulateAudio(surahId, verseNum, isSlow, isLoop) {
+      // Gunakan Web Speech API bawaan browser sebagai simulasi suara (jika tersedia) + indikator visual
+      if (state.audioPlaying?.surahId === surahId && state.audioPlaying?.verseNum === verseNum && state.audioPlaying?.isSlow === isSlow && state.audioPlaying?.isLoop === isLoop) {
+        state.audioPlaying = null;
+        window.speechSynthesis?.cancel();
+        render();
+        return;
+      }
+
+      state.audioPlaying = { surahId, verseNum, isSlow, isLoop };
+      render();
+
+      const modeText = isSlow ? "Mode Perlambat (0.75x)" : (isLoop ? "Mode Ulang Terus" : "Kecepatan Normal");
+      showToast(`🔊 Memutar suara anak Ayat ${verseNum} (${modeText})`);
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const surah = SURAHS.find(s => s.id === surahId);
+        const verse = surah.verses.find(v => v.num === verseNum);
+        const utterance = new SpeechSynthesisUtterance(verse.arab);
+        utterance.lang = 'ar-SA';
+        utterance.rate = isSlow ? 0.65 : 0.95;
+        utterance.pitch = 1.3; // Nada lebih tinggi menyerupai anak-anak
+        utterance.onend = () => {
+          if (!isLoop) {
+            state.audioPlaying = null;
+            render();
+          }
+        };
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function setVerseStatus(surahId, verseNum, status) {
+      const profile = getProfile();
+      const surah = SURAHS.find(s => s.id === surahId);
+      const wasCompleted = isSurahCompleted(profile, surah);
+
+      profile.progress[surahId].verses[verseNum] = status;
+      const nowCompleted = isSurahCompleted(profile, surah);
+
+      updateHeader();
+      render();
+
+      if (!wasCompleted && nowCompleted) {
+        showToast(`🎉 MasyaAllah! ${surah.plantName} tumbuh di kebun ${profile.name}!`);
+      }
+    }
+
+    function waterPlant(surahId) {
+      const profile = getProfile();
+      profile.progress[surahId].isThirsty = false;
+      render();
+      showToast(`💦 Alhamdulillah! Tanaman kembali segar setelah murajaah!`);
+    }
+
+    // --- VIEW 3: 5 PERMAINAN EDUKASI TANPA KALAH & TANPA BATAS WAKTU ---
+    function renderGame() {
+      return `
+        <div>
+          <div class="mb-4">
+            <h2 class="text-xl font-bold text-emerald-800">Taman Bermain Hafalan</h2>
+            <p class="text-xs text-slate-500">Tanpa batas waktu & tanpa kalah. Belajar sambil bermain!</p>
+          </div>
+
+          <!-- Pilih Tingkat Kesulitan -->
+          <div class="bg-slate-100 p-1.5 rounded-2xl flex gap-1 mb-5">
+            ${['mudah', 'sedang', 'sulit'].map(level => `
+              <button onclick="state.gameDifficulty = '${level}'; render();" class="flex-1 py-1.5 rounded-xl text-xs font-bold capitalize transition ${state.gameDifficulty === level ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}">
+                ${level === 'mudah' ? '⭐ Mudah' : level === 'sedang' ? '⭐⭐ Sedang' : '⭐⭐⭐ Sulit'}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Mini Game Interaktif Aktif: Sambung Ayat -->
+          <div class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-3xl p-5 mb-5 shadow-sm">
+            <div class="flex justify-between items-center mb-3">
+              <span class="bg-amber-400 text-amber-950 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">Game 1: Sambung Ayat</span>
+              <span class="text-xs font-bold text-amber-700">Bintang: ${state.gameScore} ⭐</span>
+            </div>
+            
+            <p class="text-xs text-slate-600 mb-2">Lanjutkan bunyi ayat setelah bacaan ini:</p>
+            <div class="bg-white rounded-2xl p-4 text-center border border-amber-200 mb-4">
+              <p class="font-arab text-2xl text-slate-800">قُلْ هُوَ اللَّهُ أَحَدٌ</p>
+              <p class="text-xs text-slate-400 mt-1">"Qul huwallāhu aḥad"</p>
+            </div>
+
+            <div class="space-y-2">
+              <button onclick="checkGameAnswer(true)" class="w-full bg-white hover:bg-emerald-50 border-2 border-slate-200 hover:border-emerald-400 p-3 rounded-2xl text-right flex items-center justify-between transition active:scale-98">
+                <span class="text-xs font-bold text-slate-400">A</span>
+                <span class="font-arab text-xl text-slate-800">اللَّهُ الصَّمَدُ</span>
+              </button>
+              <button onclick="checkGameAnswer(false)" class="w-full bg-white hover:bg-amber-50 border-2 border-slate-200 p-3 rounded-2xl text-right flex items-center justify-between transition active:scale-98">
+                <span class="text-xs font-bold text-slate-400">B</span>
+                <span class="font-arab text-xl text-slate-800">مَلِكِ النَّاسِ</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Daftar 4 Permainan Lainnya -->
+          <h3 class="font-bold text-sm text-slate-700 mb-2.5">Pilihan Permainan Lainnya (5 Game):</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div onclick="showToast('Membuka Game Tebak Nama Surah...')" class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl cursor-pointer hover:bg-emerald-100 transition">
+              <span class="text-2xl block mb-1">🎵</span>
+              <h4 class="font-bold text-xs text-emerald-900">2. Tebak Surah</h4>
+              <p class="text-[10px] text-emerald-700">Dengar suara & tebak surahnya</p>
+            </div>
+            <div onclick="showToast('Membuka Game Susun Kartu Ayat...')" class="bg-sky-50 border border-sky-200 p-3.5 rounded-2xl cursor-pointer hover:bg-sky-100 transition">
+              <span class="text-2xl block mb-1">🧩</span>
+              <h4 class="font-bold text-xs text-sky-900">3. Susun Ayat</h4>
+              <p class="text-[10px] text-sky-700">Urutkan potongan ayat</p>
+            </div>
+            <div onclick="showToast('Membuka Game Lengkapi Kata...')" class="bg-purple-50 border border-purple-200 p-3.5 rounded-2xl cursor-pointer hover:bg-purple-100 transition">
+              <span class="text-2xl block mb-1">✨</span>
+              <h4 class="font-bold text-xs text-purple-900">4. Lengkapi Kata</h4>
+              <p class="text-[10px] text-purple-700">Isi akhir ayat yang hilang</p>
+            </div>
+            <div onclick="showToast('Membuka Game Hitung Ayat...')" class="bg-rose-50 border border-rose-200 p-3.5 rounded-2xl cursor-pointer hover:bg-rose-100 transition">
+              <span class="text-2xl block mb-1">🔢</span>
+              <h4 class="font-bold text-xs text-rose-900">5. Tebak Jumlah</h4>
+              <p class="text-[10px] text-rose-700">Berapa ayat surah ini?</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function checkGameAnswer(isCorrect) {
+      if (isCorrect) {
+        state.gameScore += 1;
+        render();
+        showToast("🌟 Hebat! Jawabanmu tepat sekali! Dapat 1 Bintang!");
+      } else {
+        // Tidak ada hukuman / kalah, hanya dorongan positif
+        showToast("💛 Hampir tepat! Yuk coba dengar lagi ayat kedua Al-Ikhlas~");
+      }
+    }
+
+    // --- VIEW 4: 27 KISAH SURAH BERGAMBAR SEBELUM TIDUR ---
+    function renderKisah() {
+      const bgClass = state.isNightMode ? 'bg-slate-900 text-amber-50' : 'bg-indigo-50/50 text-slate-800';
+      const cardClass = state.isNightMode ? 'bg-slate-800 border-slate-700 text-amber-100' : 'bg-white border-indigo-100 text-slate-700';
+
+      const storiesHtml = STORIES.map(story => `
+        <div class="${cardClass} border-2 rounded-3xl p-5 mb-4 shadow-sm transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold px-3 py-1 rounded-full ${state.isNightMode ? 'bg-indigo-900 text-indigo-200' : 'bg-indigo-100 text-indigo-700'}">
+              Surah ${story.surah}
+            </span>
+            <span class="text-xs opacity-60">⏱️ ${story.readTime}</span>
+          </div>
+          
+          <!-- Ilustrasi Cerita -->
+          <div class="w-full h-32 rounded-2xl ${state.isNightMode ? 'bg-slate-700/60' : 'bg-gradient-to-r from-indigo-100 to-purple-100'} flex items-center justify-center text-6xl mb-3">
+            ${story.emoji}
+          </div>
+
+          <h3 class="font-bold text-base mb-2 ${state.isNightMode ? 'text-amber-300' : 'text-indigo-950'}">${story.title}</h3>
+          <p class="text-xs leading-relaxed opacity-90">${story.content}</p>
+        </div>
+      `).join('');
+
+      return `
+        <div class="${bgClass} -m-4 p-4 min-h-full transition-colors duration-300">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-xl font-bold ${state.isNightMode ? 'text-amber-300' : 'text-indigo-900'}">Kisah Sebelum Tidur</h2>
+              <p class="text-xs opacity-70">27 cerita bergambar untuk dibacakan Ayah & Bunda</p>
+            </div>
+            <button onclick="state.isNightMode = !state.isNightMode; render();" class="px-3 py-2 rounded-2xl text-xs font-bold shadow-sm transition ${state.isNightMode ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-white'}">
+              ${state.isNightMode ? '☀️ Mode Siang' : '🌙 Mode Tidur'}
+            </button>
+          </div>
+
+          ${storiesHtml}
+        </div>
+      `;
+    }
+
+    // --- MAIN RENDER LOOP ---
+    function render() {
+      const container = document.getElementById('app-content');
+      if (state.currentTab === 'kebun') container.innerHTML = renderKebun();
+      else if (state.currentTab === 'hafalan') container.innerHTML = renderHafalan();
+      else if (state.currentTab === 'game') container.innerHTML = renderGame();
+      else if (state.currentTab === 'kisah') container.innerHTML = renderKisah();
+    }
+
+    // Init App
+    updateHeader();
+    render();
+  </script>
+</body>
+</html>
