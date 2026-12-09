@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261209" />
 
   <!-- Firebase SDK (Compat, tanpa build tools): App + Auth (anonim) + Firestore -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -136,16 +136,33 @@
     <div id="modal-story-content" class="bg-slate-800 text-amber-50 border border-slate-700 rounded-3xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl space-y-4"></div>
   </div>
 
+  <!-- Penangkap error: bila ada skrip gagal dimuat / macet, tampilkan pesannya di layar -->
+  <script>
+    window.addEventListener("error", function (e) {
+      var main = document.querySelector("main");
+      if (!main || main.getAttribute("data-err")) return;
+      var t = e.target;
+      var msg = t && t.tagName === "SCRIPT"
+        ? "File gagal dimuat: " + (t.getAttribute("src") || "")
+        : (e.message || "tidak diketahui") + " (" + String(e.filename || "").split("/").pop() + ":" + e.lineno + ")";
+      main.setAttribute("data-err", "1");
+      var box = document.createElement("div");
+      box.className = "bg-rose-50 border border-rose-200 rounded-2xl p-4 text-sm text-rose-800 mb-4";
+      box.textContent = "Aplikasi gagal tampil. " + msg + ". Pastikan semua file terunggah lengkap, lalu muat ulang tanpa cache.";
+      main.insertBefore(box, main.firstChild);
+    }, true);
+  </script>
+
   <!-- Skrip modular (urutan penting) -->
-  <script src="util.js"></script>
-  <script src="firebase-config.js"></script>
-  <script src="data.js"></script>
-  <script src="storage.js"></script>
-  <script src="api.js"></script>
-  <script src="garden.js"></script>
-  <script src="hafalan.js"></script>
-  <script src="games.js"></script>
-  <script src="stories.js"></script>
-  <script src="app.js"></script>
+  <script src="util.js?v=20261209"></script>
+  <script src="firebase-config.js?v=20261209"></script>
+  <script src="data.js?v=20261209"></script>
+  <script src="storage.js?v=20261209"></script>
+  <script src="api.js?v=20261209"></script>
+  <script src="garden.js?v=20261209"></script>
+  <script src="hafalan.js?v=20261209"></script>
+  <script src="games.js?v=20261209"></script>
+  <script src="stories.js?v=20261209"></script>
+  <script src="app.js?v=20261209"></script>
 </body>
 </html>
