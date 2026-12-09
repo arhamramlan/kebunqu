@@ -76,7 +76,7 @@ KebunQu.Hafalan = {
     const profile = KebunQu.Storage.getActiveProfile(state);
     const q = this.searchQuery.trim().toLowerCase();
     const isMurajaah = this.listMode === "murajaah";
-    let filtered = KebunQu.SURAHS.filter(s =>
+    let filtered = KebunQu.SURAHS_DISPLAY.filter(s =>
       s.name.toLowerCase().includes(q) ||
       s.meaning.toLowerCase().includes(q) ||
       String(s.number).includes(q)
