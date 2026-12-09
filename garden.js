@@ -272,7 +272,7 @@ KebunQu.Garden = {
         <span class="text-xs text-slate-500 leading-tight">${label}</span>
       </div>`;
 
-    const cardsHtml = KebunQu.SURAHS.map((surah, idx) => {
+    const cardsHtml = KebunQu.SURAHS_DISPLAY.map((surah, idx) => {
       const stats = this.getSurahStats(profile, surah);
       return `
         <button data-surah="${surah.number}" class="garden-card tile relative bg-white rounded-3xl p-3 text-center card-soft ${stats.isThirsty ? 'ring-2 ring-sky-300' : ''} flex flex-col justify-between">
