@@ -12,8 +12,7 @@ KebunQu.FIREBASE_CONFIG = {
   projectId: "kebun-quran",
   storageBucket: "kebun-quran.firebasestorage.app",
   messagingSenderId: "741370239716",
-  appId: "1:741370239716:web:75189ba7cfa05b5b14eaf1",
-  measurementId: "G-VQZH7TXN76"
+  appId: "1:741370239716:web:75189ba7cfa05b5b14eaf1"
 };
 
 KebunQu.initFirebase = function () {
