@@ -69,3 +69,6 @@ KebunQu.STORIES = [
   { id: 26, surah: "An-Naba' (78)", title: "Tanda Kekuasaan Allah di Alam", icon: "🌍", theme: "#22c55e", summary: "Allah menjadikan bumi sebagai hamparan, gunung sebagai pasak, malam untuk istirahat, siang untuk bekerja, serta hujan yang menumbuhkan kebun-kebun lebat.", moral: "Alam semesta yang indah adalah bukti kasih sayang Allah kepada kita." },
   { id: 27, surah: "Al-A'la (87)", title: "Bertasbih Menyucikan Nama Allah", icon: "🌸", theme: "#ec4899", summary: "Allah menciptakan segala sesuatu dengan seimbang dan menumbuhkan padang rumput yang hijau. Orang yang menyucikan diri dan mengingat Allah akan beruntung.", moral: "Ucapkan 'Subhanallah' setiap kali melihat keindahan ciptaan Allah." }
 ];
+
+// Urutan tampil di Kebun & daftar Belajar: dari An-Nas (114) sampai An-Naba' (78)
+KebunQu.SURAHS_DISPLAY = KebunQu.SURAHS.slice().reverse();
