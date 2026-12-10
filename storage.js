@@ -249,7 +249,8 @@ KebunQu.Storage = {
       .sort()
       .slice(-60)
       .forEach((k) => { activeDays[k] = true; });
-    return { id: String(id), name: name || "Anak", avatar, order: Number(data.order) || 0, progress, activeDays };
+    const gameStars = Number.isInteger(data.gameStars) && data.gameStars > 0 && data.gameStars < 1000000 ? data.gameStars : 0;
+    return { id: String(id), name: name || "Anak", avatar, order: Number(data.order) || 0, progress, activeDays, gameStars };
   },
 
   _docsToProfiles(snap) {
@@ -259,7 +260,7 @@ KebunQu.Storage = {
   },
 
   _profileToCloud(p) {
-    return { name: p.name, avatar: p.avatar, order: p.order || 0, progress: p.progress || {}, activeDays: p.activeDays || {} };
+    return { name: p.name, avatar: p.avatar, order: p.order || 0, progress: p.progress || {}, activeDays: p.activeDays || {}, gameStars: p.gameStars || 0 };
   },
 
   /* ---------- Penyimpanan lokal ---------- */
@@ -341,7 +342,8 @@ KebunQu.Storage = {
       avatar: this.AVATARS.includes(avatar) ? avatar : this.AVATARS[3],
       order: Date.now(),
       progress: {},
-      activeDays: {}
+      activeDays: {},
+      gameStars: 0
     };
     state.profiles.push(profile);
     state.activeProfileId = profile.id;
@@ -384,6 +386,17 @@ KebunQu.Storage = {
     this._markActiveToday(profile, write);
     this.saveLocal(state);
     this._cloudWrite(profile.id, write);
+  },
+
+  /** Tambah bintang hasil bermain. Di cloud memakai increment agar dua perangkat tidak saling menimpa. */
+  addGameStars(state, profile, count) {
+    const n = Math.max(0, Math.min(3, Math.floor(count)));
+    if (!profile || !n) return;
+    profile.gameStars = (profile.gameStars || 0) + n;
+    this.saveLocal(state);
+    if (typeof firebase !== "undefined" && firebase.firestore && firebase.firestore.FieldValue) {
+      this._cloudWrite(profile.id, { gameStars: firebase.firestore.FieldValue.increment(n) });
+    }
   },
 
   /** Catat hari ini sebagai hari aktif (setoran lancar/dibantu atau menyiram tanaman). */
