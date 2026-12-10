@@ -72,3 +72,14 @@ KebunQu.STORIES = [
 
 // Urutan tampil di Kebun & daftar Belajar: dari An-Nas (114) sampai An-Naba' (78)
 KebunQu.SURAHS_DISPLAY = KebunQu.SURAHS.slice().reverse();
+
+// Gambar tanaman per surah (unik) untuk permainan; membantu anak yang belum lancar membaca
+KebunQu.PLANT_EMOJI = {
+  78: "🌴", 79: "🍃", 80: "🌿", 81: "🍎", 82: "🌻", 83: "🍇", 84: "🌳", 85: "🌼", 86: "⭐", 87: "🍌",
+  88: "🥥", 89: "💮", 90: "🥭", 91: "☀️", 92: "🌙", 93: "🌹", 94: "🌷", 95: "🍑", 96: "🎋", 97: "🌕",
+  98: "🍏", 99: "🌸", 100: "🌺", 101: "💐", 102: "🍊", 103: "🌾", 104: "🏵️", 105: "🌲", 106: "🍀", 107: "🍐",
+  108: "💧", 109: "🍁", 110: "🏆", 111: "🌵", 112: "✨", 113: "🌅", 114: "🛡️"
+};
+KebunQu.plantEmoji = function (surahNumber) {
+  return KebunQu.PLANT_EMOJI[surahNumber] || "🌱";
+};
