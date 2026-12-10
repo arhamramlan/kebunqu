@@ -215,7 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (activeTab === "hafalan") {
       KebunQu.Hafalan.render(views.hafalan, state);
     } else if (activeTab === "game") {
-      KebunQu.Games.render(views.game);
+      KebunQu.Games.render(views.game, { state, goKebun: () => switchTab("kebun") });
     } else if (activeTab === "kisah") {
       KebunQu.Stories.render(views.kisah);
     } else if (activeTab === "ayah") {
