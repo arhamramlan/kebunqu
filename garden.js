@@ -143,7 +143,7 @@ KebunQu.Garden = {
       planted,
       lancar,
       thirsty,
-      stars: Math.floor(lancar / this.STAR_EVERY_AYAHS),
+      stars: Math.floor(lancar / this.STAR_EVERY_AYAHS) + (profile.gameStars || 0),
       streak: this.getStreak(profile),
       rank: this.getRank(bloom),
       totalSurahs: KebunQu.SURAHS.length,
